@@ -262,13 +262,21 @@ export class MemoryService {
 
   /**
    * Computes provenance-weighted trust score for a record.
+   * Prefers the event-store VerificationSummary Wilson score over the legacy
+   * record.verification field when available (ADR-010).
    */
-  private computeProvenanceTrust(record: MemoryRecord, baseScore: number): number {
+  private computeProvenanceTrust(
+    record: MemoryRecord,
+    baseScore: number,
+    verificationSummary?: VerificationSummary | null,
+  ): number {
     let trust = baseScore;
     if (!record.provenance.commit) trust *= 0.85;
     if (record.poisoningFlag !== null) trust *= 0.5;
-    if (record.verification.wilsonLowerBound !== null) {
-      trust *= 0.5 + 0.5 * record.verification.wilsonLowerBound;
+    const wilsonLowerBound =
+      verificationSummary?.wilsonLowerBound ?? record.verification.wilsonLowerBound;
+    if (wilsonLowerBound !== null) {
+      trust *= 0.5 + 0.5 * wilsonLowerBound;
     }
     return Math.max(0, Math.min(1, Number(trust.toFixed(4))));
   }
@@ -456,12 +464,12 @@ export class MemoryService {
 
     if (exactRecord) {
       seenIds.add(exactRecord.id);
-      const trustScore = this.computeProvenanceTrust(exactRecord, 1.0);
-      const envelope = this.buildSanitizationEnvelope(exactRecord, trustScore);
       const verificationSummary = this.verificationEventStore.getSummary(
         exactRecord.id,
         this.repositoryId,
       );
+      const trustScore = this.computeProvenanceTrust(exactRecord, 1.0, verificationSummary);
+      const envelope = this.buildSanitizationEnvelope(exactRecord, trustScore);
       const staleness = checkRecordStaleness(
         exactRecord,
         this.workspaceRoot,
@@ -495,8 +503,9 @@ export class MemoryService {
         fingerprint: exactRecord.fingerprint,
         sanitizationEnvelope: envelope,
         fix: exactRecord.fix,
-        verificationStatus: exactRecord.verification.status,
-        wilsonLowerBound: exactRecord.verification.wilsonLowerBound,
+        verificationStatus: verificationSummary?.latestOutcome ?? exactRecord.verification.status,
+        wilsonLowerBound:
+          verificationSummary?.wilsonLowerBound ?? exactRecord.verification.wilsonLowerBound,
         recordAge: computeRecordAge(exactRecord.createdAt),
         staleReasons: staleness.staleReasons,
         isStale: staleness.isStale,
@@ -530,11 +539,11 @@ export class MemoryService {
 
         if (similarity >= input.threshold) {
           seenIds.add(candidate.id);
-          const trustScore = this.computeProvenanceTrust(candidate, similarity);
           const candidateSummary = this.verificationEventStore.getSummary(
             candidate.id,
             this.repositoryId,
           );
+          const trustScore = this.computeProvenanceTrust(candidate, similarity, candidateSummary);
           const staleness = checkRecordStaleness(
             candidate,
             this.workspaceRoot,
@@ -570,8 +579,9 @@ export class MemoryService {
             fingerprint: candidate.fingerprint,
             sanitizationEnvelope: envelope,
             fix: candidate.fix,
-            verificationStatus: candidate.verification.status,
-            wilsonLowerBound: candidate.verification.wilsonLowerBound,
+            verificationStatus: candidateSummary?.latestOutcome ?? candidate.verification.status,
+            wilsonLowerBound:
+              candidateSummary?.wilsonLowerBound ?? candidate.verification.wilsonLowerBound,
             recordAge: computeRecordAge(candidate.createdAt),
             staleReasons: staleness.staleReasons,
             isStale: staleness.isStale,

@@ -125,6 +125,20 @@ describe('record_verification_outcome — integration', () => {
     expect(match.verificationSummary).not.toBeNull();
     expect(match.verificationSummary!.successCount).toBe(1);
     expect(match.verificationSummary!.wilsonLowerBound).not.toBeNull();
+    // Top-level verificationStatus, wilsonLowerBound, and envelope trust_score must reflect the event store
+    expect(match.verificationStatus).toBe('passed');
+    expect(match.wilsonLowerBound).toBe(match.verificationSummary!.wilsonLowerBound);
+    const expectedProvenanceTrust = Number(
+      (
+        1.0 *
+        (match.provenance.commit ? 1 : 0.85) *
+        (match.isQuarantined ? 0.5 : 1) *
+        (0.5 + 0.5 * match.verificationSummary!.wilsonLowerBound!)
+      ).toFixed(4),
+    );
+    expect(match.sanitizationEnvelope).toContain(
+      `trust_score="${String(expectedProvenanceTrust)}"`,
+    );
   });
 
   it('verify_fix does NOT set verification status to passed (stays policy-only)', async () => {
@@ -245,5 +259,257 @@ describe('record_verification_outcome — integration', () => {
   it('verification-events.jsonl is created in memoryDir', () => {
     const eventsPath = path.join(memoryDir, 'verification-events.jsonl');
     expect(fs.existsSync(eventsPath)).toBe(true);
+  });
+
+  it('find_fix exact match uses event-store Wilson score for trust scoring (passed, failed, and no-events fallback)', async () => {
+    const computeExpectedExactTrust = (
+      commit: string | null,
+      isQuarantined: boolean,
+      wilson: number | null,
+    ): number => {
+      let trust = 1.0;
+      if (!commit) trust *= 0.85;
+      if (isQuarantined) trust *= 0.5;
+      if (wilson !== null) {
+        trust *= 0.5 + 0.5 * wilson;
+      }
+      return Math.max(0, Math.min(1, Number(trust.toFixed(4))));
+    };
+
+    const unverifiedRec = await service.recordFailure({
+      command: 'npm test',
+      exitCode: 1,
+      output: 'SyntaxError: Unexpected token } in unverified-case.ts:12',
+      fixCommands: ['npm run lint:fix'],
+      explanation: 'Fix syntax error',
+      risk: 'low',
+    });
+
+    const passedRec = await service.recordFailure({
+      command: 'npm test',
+      exitCode: 1,
+      output: 'SyntaxError: Unexpected token ) in passed-case.ts:18',
+      fixCommands: ['npm run lint:fix'],
+      explanation: 'Fix syntax error',
+      risk: 'low',
+    });
+
+    const failedRec = await service.recordFailure({
+      command: 'npm test',
+      exitCode: 1,
+      output: 'SyntaxError: Unexpected token ; in failed-case.ts:24',
+      fixCommands: ['npm run lint:fix'],
+      explanation: 'Fix syntax error',
+      risk: 'low',
+    });
+
+    await service.recordVerificationOutcome({
+      recordId: passedRec.id,
+      attemptId: 'exact-pass-1',
+      outcome: 'passed',
+      method: 'human_confirmed',
+    });
+
+    await service.recordVerificationOutcome({
+      recordId: failedRec.id,
+      attemptId: 'exact-fail-1',
+      outcome: 'failed',
+      method: 'host_reported',
+    });
+
+    const unverifiedRes = await service.findFix({
+      command: 'npm test',
+      output: 'SyntaxError: Unexpected token } in unverified-case.ts:12',
+    });
+    const passedRes = await service.findFix({
+      command: 'npm test',
+      output: 'SyntaxError: Unexpected token ) in passed-case.ts:18',
+    });
+    const failedRes = await service.findFix({
+      command: 'npm test',
+      output: 'SyntaxError: Unexpected token ; in failed-case.ts:24',
+    });
+
+    const unverifiedMatch = unverifiedRes.matches[0]!;
+    const passedMatch = passedRes.matches[0]!;
+    const failedMatch = failedRes.matches[0]!;
+
+    // 1. No verification events: preserves legacy fallback
+    expect(unverifiedMatch.id).toBe(unverifiedRec.id);
+    expect(unverifiedMatch.verificationSummary).toBeNull();
+    expect(unverifiedMatch.verificationStatus).toBe('unknown');
+    expect(unverifiedMatch.wilsonLowerBound).toBeNull();
+    expect(unverifiedMatch.score).toBe(
+      computeExpectedExactTrust(
+        unverifiedMatch.provenance.commit,
+        unverifiedMatch.isQuarantined,
+        null,
+      ),
+    );
+
+    // 2. Passed verification outcome: reflects event-store Wilson score
+    expect(passedMatch.id).toBe(passedRec.id);
+    expect(passedMatch.verificationStatus).toBe('passed');
+    expect(passedMatch.wilsonLowerBound).toBe(passedMatch.verificationSummary!.wilsonLowerBound);
+    expect(passedMatch.wilsonLowerBound!).toBeGreaterThan(0);
+    expect(passedMatch.score).toBe(
+      computeExpectedExactTrust(
+        passedMatch.provenance.commit,
+        passedMatch.isQuarantined,
+        passedMatch.wilsonLowerBound,
+      ),
+    );
+
+    // 3. Failed verification outcome: wilsonLowerBound = 0 lowers trust score to 0.5x
+    expect(failedMatch.id).toBe(failedRec.id);
+    expect(failedMatch.verificationStatus).toBe('failed');
+    expect(failedMatch.wilsonLowerBound).toBe(0);
+    expect(failedMatch.score).toBe(
+      computeExpectedExactTrust(failedMatch.provenance.commit, failedMatch.isQuarantined, 0),
+    );
+
+    expect(unverifiedMatch.score).toBeGreaterThan(passedMatch.score);
+    expect(passedMatch.score).toBeGreaterThan(failedMatch.score);
+  });
+
+  it('find_fix ranks fuzzy candidates by event-store Wilson score and surfaces verificationStatus', async () => {
+    const failedRec = await service.recordFailure({
+      command: 'npm test',
+      exitCode: 1,
+      output: 'ReferenceError: widgetConfigAlpha is not defined at app.ts:10',
+      fixCommands: ['npm run build'],
+      explanation: 'Rebuild stale dist',
+      risk: 'low',
+    });
+
+    const passedRec = await service.recordFailure({
+      command: 'npm test',
+      exitCode: 1,
+      output: 'ReferenceError: widgetConfigBeta is not defined at app.ts:10',
+      fixCommands: ['npm run generate'],
+      explanation: 'Regenerate config',
+      risk: 'low',
+    });
+
+    await service.recordVerificationOutcome({
+      recordId: failedRec.id,
+      attemptId: 'fuzzy-fail-1',
+      outcome: 'failed',
+      method: 'host_reported',
+    });
+
+    await service.recordVerificationOutcome({
+      recordId: passedRec.id,
+      attemptId: 'fuzzy-pass-1',
+      outcome: 'passed',
+      method: 'human_confirmed',
+    });
+
+    const findResult = await service.findFix({
+      command: 'npm test',
+      output: 'ReferenceError: widgetConfigGamma is not defined at app.ts:10',
+      threshold: 0.3,
+      limit: 5,
+    });
+
+    expect(findResult.matches.length).toBe(2);
+    const [first, second] = findResult.matches;
+    expect(first!.id).toBe(passedRec.id);
+    expect(first!.verificationStatus).toBe('passed');
+    expect(first!.wilsonLowerBound).toBe(first!.verificationSummary!.wilsonLowerBound);
+    expect(first!.wilsonLowerBound!).toBeGreaterThan(0);
+
+    const expectedFirstEnvelopeTrust = Number(
+      (
+        first!.similarityScore *
+        (first!.provenance.commit ? 1 : 0.85) *
+        (first!.isQuarantined ? 0.5 : 1) *
+        (0.5 + 0.5 * first!.verificationSummary!.wilsonLowerBound!)
+      ).toFixed(4),
+    );
+    expect(first!.sanitizationEnvelope).toContain(
+      `trust_score="${String(expectedFirstEnvelopeTrust)}"`,
+    );
+
+    expect(second!.id).toBe(failedRec.id);
+    expect(second!.verificationStatus).toBe('failed');
+    expect(second!.wilsonLowerBound).toBe(0);
+    expect(first!.score).toBeGreaterThan(second!.score);
+  });
+
+  it('find_fix ranks fuzzy candidates by aggregate Wilson confidence across multiple attempts (8/10 vs 2/10)', async () => {
+    const lowConfidenceRec = await service.recordFailure({
+      command: 'npm test',
+      exitCode: 1,
+      output: 'TypeError: serviceAdapterMxyz is not a function at runner.ts:55',
+      fixCommands: ['npm run build'],
+      explanation: 'Rebuild adapter',
+      risk: 'low',
+    });
+
+    const highConfidenceRec = await service.recordFailure({
+      command: 'npm test',
+      exitCode: 1,
+      output: 'TypeError: serviceAdapterPqrs is not a function at runner.ts:55',
+      fixCommands: ['npm run codegen'],
+      explanation: 'Regenerate adapter bindings',
+      risk: 'low',
+    });
+
+    // 2 passed, 8 failed
+    for (let i = 0; i < 10; i++) {
+      await service.recordVerificationOutcome({
+        recordId: lowConfidenceRec.id,
+        attemptId: `low-conf-${String(i)}`,
+        outcome: i < 2 ? 'passed' : 'failed',
+        method: 'host_reported',
+      });
+    }
+
+    // 8 passed, 2 failed
+    for (let i = 0; i < 10; i++) {
+      await service.recordVerificationOutcome({
+        recordId: highConfidenceRec.id,
+        attemptId: `high-conf-${String(i)}`,
+        outcome: i < 8 ? 'passed' : 'failed',
+        method: 'host_reported',
+      });
+    }
+
+    const findResult = await service.findFix({
+      command: 'npm test',
+      output: 'TypeError: serviceAdapterWuvw is not a function at runner.ts:55',
+      threshold: 0.3,
+      limit: 5,
+    });
+
+    expect(findResult.matches.length).toBe(2);
+    const [first, second] = findResult.matches;
+
+    expect(first!.id).toBe(highConfidenceRec.id);
+    expect(first!.verificationSummary!.attemptCount).toBe(10);
+    expect(first!.verificationSummary!.successCount).toBe(8);
+    expect(first!.verificationSummary!.failureCount).toBe(2);
+    expect(first!.wilsonLowerBound).toBe(first!.verificationSummary!.wilsonLowerBound);
+
+    expect(second!.id).toBe(lowConfidenceRec.id);
+    expect(second!.verificationSummary!.attemptCount).toBe(10);
+    expect(second!.verificationSummary!.successCount).toBe(2);
+    expect(second!.verificationSummary!.failureCount).toBe(8);
+    expect(second!.wilsonLowerBound).toBe(second!.verificationSummary!.wilsonLowerBound);
+
+    expect(first!.similarityScore).toBe(second!.similarityScore);
+    expect(first!.wilsonLowerBound!).toBeGreaterThan(second!.wilsonLowerBound!);
+    expect(first!.score).toBeGreaterThan(second!.score);
+
+    const expectedEnvelopeTrust = Number(
+      (
+        first!.similarityScore *
+        (first!.provenance.commit ? 1 : 0.85) *
+        (first!.isQuarantined ? 0.5 : 1) *
+        (0.5 + 0.5 * first!.verificationSummary!.wilsonLowerBound!)
+      ).toFixed(4),
+    );
+    expect(first!.sanitizationEnvelope).toContain(`trust_score="${String(expectedEnvelopeTrust)}"`);
   });
 });

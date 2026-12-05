@@ -399,6 +399,8 @@ describe('countPendingApprovals — real count from JSONL', () => {
 describe('collectGitProvenance — degrades gracefully', () => {
   it('returns null fields for a non-git directory', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'no-git-'));
+    const prevCeiling = process.env.GIT_CEILING_DIRECTORIES;
+    process.env.GIT_CEILING_DIRECTORIES = os.tmpdir();
     try {
       const provenance = await collectGitProvenance(tmpDir);
       // Should degrade gracefully — not throw
@@ -406,6 +408,11 @@ describe('collectGitProvenance — degrades gracefully', () => {
       expect(provenance.branch).toBeNull();
       // unavailableReason may or may not be set depending on git presence
     } finally {
+      if (prevCeiling === undefined) {
+        delete process.env.GIT_CEILING_DIRECTORIES;
+      } else {
+        process.env.GIT_CEILING_DIRECTORIES = prevCeiling;
+      }
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });

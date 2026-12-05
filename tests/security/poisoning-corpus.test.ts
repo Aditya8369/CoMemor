@@ -155,6 +155,8 @@ describe('provenance-weighted trust', () => {
   it('trust score is lower for records with no git commit', async () => {
     const { MemoryService } = await import('../../src/core/memoryService.js');
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'phase5-trust-'));
+    const prevCeiling = process.env.GIT_CEILING_DIRECTORIES;
+    process.env.GIT_CEILING_DIRECTORIES = os.tmpdir();
     const service = new MemoryService({ memoryDir: path.join(tmpDir, '.agent-memory') });
     try {
       await service.recordFailure({
@@ -174,6 +176,11 @@ describe('provenance-weighted trust', () => {
         expect(result.matches[0]?.similarityScore).toBe(1.0); // raw similarity unchanged
       }
     } finally {
+      if (prevCeiling === undefined) {
+        delete process.env.GIT_CEILING_DIRECTORIES;
+      } else {
+        process.env.GIT_CEILING_DIRECTORIES = prevCeiling;
+      }
       service.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
@@ -182,6 +189,8 @@ describe('provenance-weighted trust', () => {
   it('quarantined records have significantly lower trust score', async () => {
     const { MemoryService } = await import('../../src/core/memoryService.js');
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'phase5-trust2-'));
+    const prevCeiling = process.env.GIT_CEILING_DIRECTORIES;
+    process.env.GIT_CEILING_DIRECTORIES = os.tmpdir();
     const service = new MemoryService({ memoryDir: path.join(tmpDir, '.agent-memory') });
     try {
       // Record a poisoned fix
@@ -208,6 +217,11 @@ describe('provenance-weighted trust', () => {
         }
       }
     } finally {
+      if (prevCeiling === undefined) {
+        delete process.env.GIT_CEILING_DIRECTORIES;
+      } else {
+        process.env.GIT_CEILING_DIRECTORIES = prevCeiling;
+      }
       service.close();
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
