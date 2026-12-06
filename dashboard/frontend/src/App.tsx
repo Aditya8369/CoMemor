@@ -1,14 +1,42 @@
-import { Component, useState, useEffect, useCallback, type ErrorInfo, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
+import {
+  BrowserRouter,
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+import {
+  Activity,
+  BarChart3,
+  ChevronRight,
+  ClipboardCheck,
+  Database,
+  LayoutDashboard,
+  Menu,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
 import type {
-  MemoryStats,
-  MemoryRecordSummary,
-  FullMemoryRecord,
-  PendingApproval,
-  LogEvent,
+  BridgeHealth,
   ExplainabilityData,
-  BenchmarkData,
+  FullMemoryRecord,
+  LogEvent,
+  MemoryRecordSummary,
+  MemoryStats,
+  PendingApproval,
+  SecurityAuditData,
 } from './types.js';
+import { normalizeBenchmark, type BenchmarkResult } from './lib/benchmark.js';
+import { formatClock, workspaceNameFromMemoryDir } from './lib/format.js';
+import { ErrorState } from './components/shared/ErrorState.js';
 
 import { OverviewScreen } from './components/OverviewScreen.js';
 import { LiveFeedScreen } from './components/LiveFeedScreen.js';
@@ -18,9 +46,16 @@ import { ApprovalQueueScreen } from './components/ApprovalQueueScreen.js';
 import { SecurityAuditScreen } from './components/SecurityAuditScreen.js';
 import { BenchmarkScreen } from './components/BenchmarkScreen.js';
 
-/* ── Navigation model: grouped so the sidebar reads as a workflow ── */
+/** Shown in the sidebar footer. Keep in step with dashboard/frontend/package.json. */
+const CONSOLE_VERSION = '1.1.3';
+const THEME_KEY = 'agent-memory-theme';
+const SIDEBAR_KEY = 'agent-memory-sidebar-open';
+const MAX_EVENTS = 200;
+
+/* ── Navigation model ────────────────────────────────────────────────── */
 type ScreenKey =
   'overview' | 'feed' | 'records' | 'explain' | 'approvals' | 'security' | 'benchmarks';
+type Theme = 'dark' | 'light';
 
 interface ScreenDef {
   key: ScreenKey;
@@ -29,314 +64,111 @@ interface ScreenDef {
   icon: ReactNode;
 }
 
-const svgProps = {
-  width: 16,
-  height: 16,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.8,
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
-};
+const ICON = { size: 16, strokeWidth: 1.75 } as const;
 
-const screens: ScreenDef[] = [
-  {
-    key: 'overview',
-    label: 'Overview',
-    group: 'Monitor',
-    icon: (
-      <svg {...svgProps}>
-        <rect x="3" y="3" width="7" height="9" rx="1" />
-        <rect x="14" y="3" width="7" height="5" rx="1" />
-        <rect x="14" y="12" width="7" height="9" rx="1" />
-        <rect x="3" y="16" width="7" height="5" rx="1" />
-      </svg>
-    ),
-  },
-  {
-    key: 'feed',
-    label: 'Live Activity',
-    group: 'Monitor',
-    icon: (
-      <svg {...svgProps}>
-        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-      </svg>
-    ),
-  },
-  {
-    key: 'records',
-    label: 'Records',
-    group: 'Investigate',
-    icon: (
-      <svg {...svgProps}>
-        <ellipse cx="12" cy="5" rx="9" ry="3" />
-        <path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5" />
-        <path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3" />
-      </svg>
-    ),
-  },
+const SCREENS: ScreenDef[] = [
+  { key: 'overview', label: 'Overview', group: 'Monitor', icon: <LayoutDashboard {...ICON} /> },
+  { key: 'feed', label: 'Live activity', group: 'Monitor', icon: <Activity {...ICON} /> },
+  { key: 'records', label: 'Memory records', group: 'Investigate', icon: <Database {...ICON} /> },
   {
     key: 'explain',
-    label: 'Explainability',
+    label: 'Retrieval diagnostics',
     group: 'Investigate',
-    icon: (
-      <svg {...svgProps}>
-        <circle cx="11" cy="11" r="7" />
-        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-      </svg>
-    ),
+    icon: <Search {...ICON} />,
   },
   {
     key: 'approvals',
-    label: 'Approval Queue',
+    label: 'Proposal audit',
     group: 'Govern',
-    icon: (
-      <svg {...svgProps}>
-        <path d="M9 11l3 3L22 4" />
-        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-      </svg>
-    ),
+    icon: <ClipboardCheck {...ICON} />,
   },
-  {
-    key: 'security',
-    label: 'Security Audit',
-    group: 'Govern',
-    icon: (
-      <svg {...svgProps}>
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      </svg>
-    ),
-  },
-  {
-    key: 'benchmarks',
-    label: 'Evaluation',
-    group: 'Govern',
-    icon: (
-      <svg {...svgProps}>
-        <line x1="18" y1="20" x2="18" y2="10" />
-        <line x1="12" y1="20" x2="12" y2="4" />
-        <line x1="6" y1="20" x2="6" y2="14" />
-      </svg>
-    ),
-  },
+  { key: 'security', label: 'Security', group: 'Govern', icon: <ShieldCheck {...ICON} /> },
+  { key: 'benchmarks', label: 'Evaluation', group: 'Govern', icon: <BarChart3 {...ICON} /> },
 ];
 
-function IconMenu(): ReactNode {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <line x1="3" y1="12" x2="21" y2="12" />
-      <line x1="3" y1="6" x2="21" y2="6" />
-      <line x1="3" y1="18" x2="21" y2="18" />
-    </svg>
-  );
-}
+const GROUPS: ScreenDef['group'][] = ['Monitor', 'Investigate', 'Govern'];
 
-function IconSidebarClose(): ReactNode {
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-      <line x1="9" y1="3" x2="9" y2="21" />
-      <polyline points="15 9 12 12 15 15" />
-    </svg>
-  );
-}
-
-function IconSidebarOpen(): ReactNode {
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-      <line x1="9" y1="3" x2="9" y2="21" />
-      <polyline points="13 15 16 12 13 9" />
-    </svg>
-  );
-}
-
-function IconSun(): ReactNode {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="5" />
-      <line x1="12" y1="1" x2="12" y2="3" />
-      <line x1="12" y1="21" x2="12" y2="23" />
-      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-      <line x1="1" y1="12" x2="3" y2="12" />
-      <line x1="21" y1="12" x2="23" y2="12" />
-      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-    </svg>
-  );
-}
-
-function IconMoon(): ReactNode {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    </svg>
-  );
-}
-
-function IconRefresh({ spinning }: { spinning: boolean }): ReactNode {
-  return (
-    <svg
-      className={spinning ? 'spin' : undefined}
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="23 4 23 10 17 10" />
-      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-    </svg>
-  );
-}
-
-function formatClock(d: Date): string {
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-}
-
-interface ErrorBoundaryState {
-  error: Error | null;
-}
-
-class DashboardErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
-  override state: ErrorBoundaryState = { error: null };
-
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { error };
+function readStoredTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    /* storage unavailable */
   }
+  return 'dark';
+}
 
-  override componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('CoMemor dashboard render error:', error, info.componentStack);
+function readStoredSidebar(): boolean {
+  try {
+    const saved = localStorage.getItem(SIDEBAR_KEY);
+    if (saved !== null) return saved === 'true';
+  } catch {
+    /* storage unavailable */
   }
-
-  override render(): ReactNode {
-    if (this.state.error) {
-      return (
-        <div style={{ padding: '2rem', maxWidth: '640px', margin: '3rem auto' }}>
-          <div className="panel">
-            <h1 className="screen-title" style={{ marginBottom: '0.5rem' }}>
-              Memory Console encountered a render error
-            </h1>
-            <p className="screen-subtitle" style={{ marginBottom: '1rem' }}>
-              {this.state.error.message || 'Unexpected UI error while rendering the dashboard.'}
-            </p>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => window.location.reload()}
-            >
-              Reload Console
-            </button>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
+  return true;
 }
 
 export default function App(): ReactNode {
   return (
-    <DashboardErrorBoundary>
-      <BrowserRouter>
-        <DashboardShell />
-      </BrowserRouter>
-    </DashboardErrorBoundary>
+    <BrowserRouter>
+      <DashboardShell />
+    </BrowserRouter>
   );
 }
 
 function DashboardShell(): ReactNode {
   const navigate = useNavigate();
   const location = useLocation();
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    return (localStorage.getItem('agent-memory-theme') as 'dark' | 'light') || 'dark';
-  });
+
+  const [theme, setTheme] = useState<Theme>(readStoredTheme);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(readStoredSidebar);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   const [stats, setStats] = useState<MemoryStats | null>(null);
   const [records, setRecords] = useState<MemoryRecordSummary[]>([]);
   const [approvals, setApprovals] = useState<PendingApproval[]>([]);
   const [events, setEvents] = useState<LogEvent[]>([]);
-  const [isStreaming, setIsStreaming] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [health, setHealth] = useState<BridgeHealth | null>(null);
+
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSync, setLastSync] = useState<Date | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
-    const saved = localStorage.getItem('agent-memory-sidebar-open');
-    return saved !== null ? saved === 'true' : true;
-  });
+
+  const activeKey = (location.pathname.replace(/^\//, '').split('/')[0] || 'overview') as ScreenKey;
+  const activeScreen = SCREENS.find((s) => s.key === activeKey) ?? SCREENS[0]!;
+
+  /* ── Preferences ── */
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [theme]);
 
   const toggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => {
       const next = !prev;
-      localStorage.setItem('agent-memory-sidebar-open', String(next));
+      try {
+        localStorage.setItem(SIDEBAR_KEY, String(next));
+      } catch {
+        /* storage unavailable */
+      }
       return next;
     });
   }, []);
 
-  const activeScreen = location.pathname.replace('/', '') || 'overview';
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('agent-memory-theme', theme);
-  }, [theme]);
-
-  // Keyboard shortcut: Ctrl+B or Cmd+B to toggle sidebar
+  // Ctrl/Cmd+B toggles the sidebar. Escape closes the mobile navigation.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         toggleSidebar();
+      } else if (e.key === 'Escape') {
+        setMobileNavOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -347,12 +179,16 @@ function DashboardShell(): ReactNode {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
-  /* ── Bridge fetchers (endpoints unchanged) ── */
+  useEffect(() => {
+    document.title = `${activeScreen.label} — Memory Console`;
+  }, [activeScreen.label]);
+
+  /* ── Bridge fetchers (paths, methods and fallbacks are unchanged) ── */
   const fetchStats = useCallback(async (): Promise<boolean> => {
     try {
       const res = await fetch('/api/stats');
       if (res.ok) {
-        setStats(await res.json());
+        setStats((await res.json()) as MemoryStats);
         setLastSync(new Date());
         return true;
       }
@@ -366,7 +202,7 @@ function DashboardShell(): ReactNode {
     try {
       const res = await fetch('/api/records?limit=100');
       if (res.ok) {
-        setRecords(await res.json());
+        setRecords((await res.json()) as MemoryRecordSummary[]);
         setLastSync(new Date());
         return true;
       }
@@ -380,45 +216,70 @@ function DashboardShell(): ReactNode {
     try {
       const res = await fetch('/api/approvals');
       if (res.ok) {
-        setApprovals(await res.json());
+        setApprovals((await res.json()) as PendingApproval[]);
         return;
       }
       const fallback = await fetch('/api/pending-approvals');
-      if (fallback.ok) setApprovals(await fallback.json());
+      if (fallback.ok) setApprovals((await fallback.json()) as PendingApproval[]);
     } catch (e) {
       console.warn('Failed to fetch approvals from bridge:', e);
     }
   }, []);
 
+  const fetchHealth = useCallback(async (): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/health');
+      if (res.ok) {
+        setHealth((await res.json()) as BridgeHealth);
+        return true;
+      }
+    } catch (e) {
+      console.warn('Failed to fetch bridge health:', e);
+    }
+    setHealth(null);
+    return false;
+  }, []);
+
+  const loadAll = useCallback(async (): Promise<boolean> => {
+    const [statsOk, recordsOk, , healthOk] = await Promise.all([
+      fetchStats(),
+      fetchRecords(),
+      fetchApprovals(),
+      fetchHealth(),
+    ]);
+    return statsOk || recordsOk || healthOk;
+  }, [fetchStats, fetchRecords, fetchApprovals, fetchHealth]);
+
   /* Initial load */
   useEffect(() => {
     let cancelled = false;
-    const loadAll = async () => {
-      setIsLoading(true);
-      setFetchError(null);
-      try {
-        const [statsOk, recordsOk] = await Promise.all([
-          fetchStats(),
-          fetchRecords(),
-          fetchApprovals(),
-        ]);
-        if (!cancelled && !statsOk && !recordsOk) {
-          setFetchError('Failed to communicate with the local bridge server.');
-        }
-      } catch {
-        if (!cancelled) setFetchError('Failed to communicate with the local bridge server.');
-      } finally {
+    setIsLoading(true);
+    setFetchError(null);
+    void loadAll()
+      .then((ok) => {
+        if (!cancelled && !ok) setFetchError('Could not reach the local bridge server.');
+      })
+      .finally(() => {
         if (!cancelled) setIsLoading(false);
-      }
-    };
-    void loadAll();
+      });
     return () => {
       cancelled = true;
     };
-  }, [fetchStats, fetchRecords, fetchApprovals]);
+  }, [loadAll]);
 
-  /* Live event stream */
+  /* Live event stream. Duplicates (replayed history after a reconnect) are dropped. */
+  const seenEvents = useRef<Set<string>>(new Set());
   useEffect(() => {
+    let refreshTimer: number | null = null;
+    const scheduleRefresh = () => {
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        void fetchStats();
+        void fetchRecords();
+        void fetchApprovals();
+      }, 400);
+    };
+
     let eventSource: EventSource | null = null;
     try {
       eventSource = new EventSource('/api/events');
@@ -426,17 +287,21 @@ function DashboardShell(): ReactNode {
         setIsStreaming(true);
         setFetchError(null);
       };
-      eventSource.onmessage = (e) => {
+      eventSource.onmessage = (e: MessageEvent<string>) => {
+        if (seenEvents.current.has(e.data)) return;
         try {
           const parsed = JSON.parse(e.data) as LogEvent;
-          setEvents((prev) => [...prev, parsed].slice(-200));
+          seenEvents.current.add(e.data);
+          if (seenEvents.current.size > MAX_EVENTS * 4) {
+            const [oldest] = seenEvents.current;
+            if (oldest !== undefined) seenEvents.current.delete(oldest);
+          }
+          setEvents((prev) => [...prev, parsed].slice(-MAX_EVENTS));
           if (parsed.event?.includes('record') || parsed.event?.includes('verify')) {
-            void fetchStats();
-            void fetchRecords();
-            void fetchApprovals();
+            scheduleRefresh();
           }
         } catch {
-          // ignore non-json ping or keepalive messages
+          // ignore non-JSON ping or keepalive messages
         }
       };
       eventSource.onerror = () => setIsStreaming(false);
@@ -445,6 +310,7 @@ function DashboardShell(): ReactNode {
     }
 
     return () => {
+      if (refreshTimer !== null) window.clearTimeout(refreshTimer);
       eventSource?.close();
     };
   }, [fetchStats, fetchRecords, fetchApprovals]);
@@ -452,353 +318,361 @@ function DashboardShell(): ReactNode {
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const [statsOk, recordsOk] = await Promise.all([
-        fetchStats(),
-        fetchRecords(),
-        fetchApprovals(),
-      ]);
-      setFetchError(
-        !statsOk && !recordsOk ? 'Failed to communicate with the local bridge server.' : null,
-      );
+      const ok = await loadAll();
+      setFetchError(ok ? null : 'Could not reach the local bridge server.');
     } finally {
       setIsRefreshing(false);
     }
-  }, [fetchStats, fetchRecords, fetchApprovals]);
+  }, [loadAll]);
 
-  const handleFetchRecordDetail = async (id: string): Promise<FullMemoryRecord | null> => {
-    try {
-      const res = await fetch(`/api/records/${id}`);
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Failed to fetch record detail:', e);
-    }
-    return null;
-  };
-
-  const handleDecision = async (
-    id: string,
-    decision: 'approve' | 'deny',
-    notes?: string,
-  ): Promise<boolean> => {
-    try {
-      const res = await fetch(`/api/approvals/${id}/decision`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision, operatorNotes: notes }),
-      });
-      if (res.ok) {
-        await fetchApprovals();
-        await fetchStats();
-        return true;
+  /* ── Screen-level handlers ── */
+  const handleFetchRecordDetail = useCallback(
+    async (id: string): Promise<FullMemoryRecord | null> => {
+      try {
+        const res = await fetch(`/api/records/${id}`);
+        if (res.ok) return (await res.json()) as FullMemoryRecord;
+      } catch (e) {
+        console.warn('Failed to fetch record detail:', e);
       }
-    } catch (e) {
-      console.warn('Failed to submit decision:', e);
-    }
-    return false;
-  };
+      return null;
+    },
+    [],
+  );
 
-  const handleFetchExplainability = async (query?: string): Promise<ExplainabilityData | null> => {
-    try {
-      const url = query
-        ? `/api/explainability?query=${encodeURIComponent(query)}`
-        : '/api/explainability';
-      const res = await fetch(url);
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Failed to fetch explainability data:', e);
-    }
-    return null;
-  };
+  const handleDecision = useCallback(
+    async (id: string, decision: 'approve' | 'deny', notes?: string): Promise<boolean> => {
+      try {
+        const res = await fetch(`/api/approvals/${id}/decision`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ decision, operatorNotes: notes }),
+        });
+        if (res.ok) {
+          await fetchApprovals();
+          await fetchStats();
+          return true;
+        }
+      } catch (e) {
+        console.warn('Failed to submit decision:', e);
+      }
+      return false;
+    },
+    [fetchApprovals, fetchStats],
+  );
 
-  const handleFetchAudit = async () => {
+  const handleFetchExplainability = useCallback(
+    async (query?: string): Promise<ExplainabilityData | null> => {
+      try {
+        const url = query
+          ? `/api/explainability?query=${encodeURIComponent(query)}`
+          : '/api/explainability';
+        const res = await fetch(url);
+        if (res.ok) return (await res.json()) as ExplainabilityData;
+      } catch (e) {
+        console.warn('Failed to fetch explainability data:', e);
+      }
+      return null;
+    },
+    [],
+  );
+
+  const handleFetchAudit = useCallback(async (): Promise<SecurityAuditData | null> => {
     try {
       const res = await fetch('/api/security-audit');
-      if (res.ok) return await res.json();
+      if (res.ok) return (await res.json()) as SecurityAuditData;
     } catch (e) {
       console.warn('Failed to fetch audit data:', e);
     }
     return null;
-  };
+  }, []);
 
-  const handleFetchBenchmarks = async (): Promise<BenchmarkData | null> => {
-    try {
-      const res = await fetch('/api/benchmarks/latest');
-      if (res.ok) return await res.json();
-    } catch (e) {
-      console.warn('Failed to fetch benchmark data:', e);
+  /**
+   * Looks for benchmark evidence in both bridge endpoints, newest format first:
+   *  1. GET /api/benchmarks/latest  (benchmarks-latest.json)
+   *  2. GET /api/benchmark          (benchmark-results.json, written by `npm run benchmark:run`)
+   */
+  const handleFetchBenchmarks = useCallback(async (): Promise<BenchmarkResult> => {
+    let reachable = false;
+    let malformed = false;
+    for (const url of ['/api/benchmarks/latest', '/api/benchmark']) {
+      try {
+        const res = await fetch(url);
+        reachable = true;
+        if (res.ok) {
+          const view = normalizeBenchmark(await res.json());
+          if (view) return { view, reason: null };
+          malformed = true;
+        } else if (res.status === 500) {
+          malformed = true;
+        }
+      } catch (e) {
+        console.warn(`Failed to fetch ${url}:`, e);
+      }
+    }
+    if (!reachable) return { view: null, reason: 'unreachable' };
+    return { view: null, reason: malformed ? 'malformed' : 'not-generated' };
+  }, []);
+
+  const goTo = useCallback((screen: string) => navigate(`/${screen}`), [navigate]);
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
+  const countFor = (key: ScreenKey): { value: number; tone: string } | null => {
+    if (key === 'approvals' && approvals.length > 0)
+      return { value: approvals.length, tone: 'is-warning' };
+    if (key === 'security' && (stats?.quarantinedCount ?? 0) > 0) {
+      return { value: stats?.quarantinedCount ?? 0, tone: 'is-danger' };
     }
     return null;
   };
 
-  const routeTo = (screen: string) => {
-    navigate(`/${screen}`);
-  };
+  const workspaceName = workspaceNameFromMemoryDir(health?.memoryDir);
+  const bridgeOnline = health !== null;
+  const connection =
+    !bridgeOnline && !isLoading
+      ? { tone: 'is-bad', label: 'Bridge unreachable', detail: 'The local bridge did not respond.' }
+      : isStreaming
+        ? {
+            tone: 'is-ok',
+            label: 'Connected',
+            detail: 'Bridge online, live event stream connected.',
+          }
+        : {
+            tone: 'is-warn',
+            label: 'Reconnecting',
+            detail: 'Bridge online, live event stream reconnecting.',
+          };
 
-  /* CoMemor logo — single image for both themes */
-  const mcpIconSrc = '/comemor-logo.png';
-
-  const badgeFor = (key: ScreenKey): number => {
-    switch (key) {
-      case 'feed':
-        return events.length;
-      case 'records':
-        return records.length;
-      case 'approvals':
-        return approvals.length;
-      case 'security':
-        return stats?.quarantinedCount ?? 0;
-      default:
-        return 0;
-    }
-  };
-
-  const badgeTone = (key: ScreenKey): string => {
-    switch (key) {
-      case 'approvals':
-        return 'warning';
-      case 'security':
-        return 'danger';
-      case 'feed':
-        return 'cyan';
-      case 'records':
-        return 'gray';
-      default:
-        return '';
-    }
-  };
-
-  const currentLabel = screens.find((s) => s.key === activeScreen)?.label || 'Overview';
-  const themeToggle = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  const appClass = ['app', sidebarOpen ? '' : 'is-collapsed', mobileNavOpen ? 'nav-open' : '']
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div className={`app-container ${sidebarOpen ? 'sidebar-expanded' : 'sidebar-collapsed'}`}>
-      <button
-        className="mobile-nav-toggle"
-        type="button"
-        aria-label="Toggle navigation"
-        onClick={() => setMobileNavOpen((prev) => !prev)}
-      >
-        <IconMenu />
-      </button>
-      <div
-        className={`nav-overlay ${mobileNavOpen ? 'open' : ''}`}
-        onClick={() => setMobileNavOpen(false)}
-      />
+    <div className={appClass}>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
 
-      <aside
-        className={`side-nav ${sidebarOpen ? 'open' : 'collapsed'} ${mobileNavOpen ? 'mobile-open' : ''}`}
-      >
-        <div className="brand-section">
-          <div className="brand-main">
-            <div className="brand-icon-box" title="Agent Memory Observability Console">
-              <img
-                src={mcpIconSrc}
-                alt="CoMemor"
-                width={28}
-                height={28}
-                style={{ display: 'block', objectFit: 'contain', borderRadius: '6px' }}
-              />
-            </div>
-            <div className="brand-meta">
-              <span className="brand-title">Memory Console</span>
-              <span className="brand-subtitle mono">CoMemor &bull; v1.1.3</span>
-            </div>
+      <aside className="sidebar" aria-label="Primary">
+        <div className="sidebar-head">
+          <img className="brand-mark" src="/comemor-logo.png" alt="" width={28} height={28} />
+          <div className="brand-text">
+            <span className="brand-name">CoMemor</span>
+            <span className="brand-sub">Memory Console</span>
           </div>
-          <button
-            type="button"
-            className="sidebar-collapse-btn desktop-only"
-            onClick={toggleSidebar}
-            title="Collapse sidebar (Ctrl+B)"
-            aria-label="Collapse sidebar"
-          >
-            <IconSidebarClose />
-          </button>
         </div>
 
-        <nav className="nav-links" role="tablist" aria-label="Dashboard views">
-          {screens.map((item, idx) => {
-            const isActive = activeScreen === item.key;
-            const badgeCount = badgeFor(item.key);
-            const showGroup = idx === 0 || screens[idx - 1].group !== item.group;
+        <div className="workspace-block" title={health?.memoryDir ?? undefined}>
+          <div className="workspace-label">Workspace</div>
+          <div className="workspace-name">
+            {workspaceName ?? (isLoading ? 'Detecting…' : 'Not detected')}
+          </div>
+        </div>
 
-            return (
-              <div key={item.key} style={{ display: 'contents' }}>
-                {showGroup && (
-                  <div className="nav-group-label" role="presentation">
-                    {item.group}
-                  </div>
-                )}
-                <button
-                  id={`nav-tab-${item.key}`}
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`nav-tab ${isActive ? 'active' : ''}`}
-                  onClick={() => routeTo(item.key)}
-                >
-                  <span className="nav-tab-main">
-                    <span className="nav-tab-icon" aria-hidden="true">
+        <nav className="nav" aria-label="Dashboard sections">
+          {GROUPS.map((group) => (
+            <div key={group} className="nav-group">
+              <div className="nav-group-label">{group}</div>
+              {SCREENS.filter((s) => s.group === group).map((item) => {
+                const count = countFor(item.key);
+                return (
+                  <NavLink
+                    key={item.key}
+                    id={`nav-${item.key}`}
+                    to={`/${item.key}`}
+                    title={item.label}
+                    className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                  >
+                    <span className="nav-icon" aria-hidden="true">
                       {item.icon}
                     </span>
-                    {item.label}
-                  </span>
-                  {badgeCount > 0 && (
-                    <span className={`nav-badge ${badgeTone(item.key)}`}>{badgeCount}</span>
-                  )}
-                </button>
-              </div>
-            );
-          })}
+                    <span className="nav-label">{item.label}</span>
+                    {count && (
+                      <span className={`nav-count ${count.tone}`}>
+                        {count.value}
+                        <span className="sr-only"> pending</span>
+                      </span>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        <div className="nav-actions">
-          <div className="status-badge" title="SSE Bridge Pipeline Status">
-            <span
-              className="pulse-dot"
-              style={{
-                background: isStreaming ? 'var(--status-success)' : 'var(--status-warning)',
-              }}
-            />
-            <span>{isStreaming ? '127.0.0.1:4321' : 'Reconnecting...'}</span>
-          </div>
-
+        <div className="sidebar-foot">
+          <span className="sidebar-version mono">v{CONSOLE_VERSION}</span>
           <button
-            className="theme-toggle-btn"
-            onClick={themeToggle}
-            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-            aria-label="Toggle visual theme"
+            type="button"
+            className="btn btn-ghost btn-icon btn-sm desktop-only"
+            onClick={toggleSidebar}
+            title={sidebarOpen ? 'Collapse sidebar (Ctrl+B)' : 'Expand sidebar (Ctrl+B)'}
+            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
           >
-            {theme === 'dark' ? <IconSun /> : <IconMoon />}
-            <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+            {sidebarOpen ? (
+              <PanelLeftClose size={16} strokeWidth={1.75} />
+            ) : (
+              <PanelLeftOpen size={16} strokeWidth={1.75} />
+            )}
           </button>
         </div>
       </aside>
 
-      <main className="main-content">
-        <header className="top-header-bar">
-          <div className="top-header-left">
-            {!sidebarOpen && (
-              <button
-                type="button"
-                className="sidebar-toggle-btn desktop-only"
-                onClick={toggleSidebar}
-                title="Expand sidebar (Ctrl+B)"
-                aria-label="Expand sidebar"
-              >
-                <IconSidebarOpen />
-              </button>
-            )}
-            <div className="breadcrumb-trail">
-              <span className="breadcrumb-root">Memory Console</span>
-              <span className="breadcrumb-separator">/</span>
-              <span className="breadcrumb-current">{currentLabel}</span>
-            </div>
+      <div className="nav-overlay" onClick={() => setMobileNavOpen(false)} aria-hidden="true" />
+
+      <div className="main">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon mobile-only"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+              aria-label="Open navigation"
+              aria-expanded={mobileNavOpen}
+            >
+              <Menu size={18} strokeWidth={1.75} />
+            </button>
+            <nav className="crumbs" aria-label="Breadcrumb">
+              <span className="crumb-dim">{activeScreen.group}</span>
+              <span className="crumb-sep" aria-hidden="true">
+                <ChevronRight size={14} />
+              </span>
+              <span className="crumb-current" aria-current="page">
+                {activeScreen.label}
+              </span>
+            </nav>
           </div>
 
-          <div className="top-header-right">
+          <div className="topbar-right">
+            <span className="conn" title={connection.detail} role="status">
+              <span className={`status-dot ${connection.tone}`} aria-hidden="true" />
+              {connection.label}
+              {health?.url && (
+                <span className="mono conn-text-long muted">
+                  {health.url.replace('http://', '')}
+                </span>
+              )}
+            </span>
             {lastSync && (
-              <span className="sync-label mono" title="Last successful data sync from the bridge">
+              <span className="sync-time" title="Last successful data sync from the bridge">
                 Synced {formatClock(lastSync)}
               </span>
             )}
-            <div className="status-badge-inline" title="Bridge Status">
-              <span
-                className="pulse-dot"
-                style={{
-                  background: isStreaming ? 'var(--status-success)' : 'var(--status-warning)',
-                }}
-              />
-              <span className="mono" style={{ fontSize: '0.74rem' }}>
-                {isStreaming ? '127.0.0.1:4321' : 'Disconnected'}
-              </span>
-            </div>
             <button
-              className="theme-toggle-btn-compact"
+              type="button"
+              className="btn btn-secondary btn-sm"
               onClick={() => void handleRefresh()}
               disabled={isRefreshing}
-              title="Reload stats, records and approvals from the bridge"
+              title="Reload stats, records, approvals and bridge health"
               aria-label="Refresh data"
             >
-              <IconRefresh spinning={isRefreshing} />
+              <RefreshCw
+                size={14}
+                strokeWidth={1.75}
+                className={isRefreshing ? 'spin' : undefined}
+              />
               <span className="desktop-only">Refresh</span>
             </button>
             <button
-              className="theme-toggle-btn-compact"
-              onClick={themeToggle}
-              title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-              aria-label="Toggle visual theme"
+              type="button"
+              className="btn btn-ghost btn-icon btn-sm"
+              onClick={toggleTheme}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
             >
-              {theme === 'dark' ? <IconSun /> : <IconMoon />}
+              {theme === 'dark' ? (
+                <Sun size={16} strokeWidth={1.75} />
+              ) : (
+                <Moon size={16} strokeWidth={1.75} />
+              )}
             </button>
           </div>
         </header>
 
-        {fetchError && (
-          <div className="error-banner" role="alert">
-            <div>
-              <strong>Connection Warning:</strong> {fetchError}
-            </div>
-            <button
-              className="btn btn-outline btn-sm"
-              onClick={() => void handleRefresh()}
-              disabled={isRefreshing}
-            >
-              Retry
-            </button>
-          </div>
-        )}
+        <main id="main" className="content" tabIndex={-1}>
+          {fetchError && (
+            <ErrorState
+              title="Connection problem"
+              description={`${fetchError} Start the dashboard with the CoMemor CLI, then retry.`}
+              onRetry={() => void handleRefresh()}
+              retrying={isRefreshing}
+            />
+          )}
 
-        <Routes>
-          <Route path="/" element={<Navigate to="/overview" replace />} />
-          <Route
-            path="/overview"
-            element={<OverviewScreen stats={stats} isLoading={isLoading} onNavigate={routeTo} />}
-          />
-          <Route
-            path="/feed"
-            element={
-              <LiveFeedScreen
-                events={events}
-                isStreaming={isStreaming}
-                onClear={() => setEvents([])}
-              />
-            }
-          />
-          <Route
-            path="/records"
-            element={
-              <RecordBrowserScreen
-                records={records}
-                isLoading={isLoading}
-                onFetchDetail={handleFetchRecordDetail}
-              />
-            }
-          />
-          <Route
-            path="/explain"
-            element={<ExplainabilityScreen onFetchExplainability={handleFetchExplainability} />}
-          />
-          <Route
-            path="/approvals"
-            element={
-              <ApprovalQueueScreen
-                approvals={approvals}
-                isLoading={isLoading}
-                onDecision={handleDecision}
-                onRefresh={fetchApprovals}
-              />
-            }
-          />
-          <Route
-            path="/security"
-            element={<SecurityAuditScreen onFetchAudit={handleFetchAudit} />}
-          />
-          <Route
-            path="/benchmarks"
-            element={<BenchmarkScreen onFetchBenchmarks={handleFetchBenchmarks} />}
-          />
-          <Route path="*" element={<Navigate to="/overview" replace />} />
-        </Routes>
-      </main>
+          <Routes>
+            <Route path="/" element={<Navigate to="/overview" replace />} />
+            <Route
+              path="/overview"
+              element={
+                <OverviewScreen
+                  stats={stats}
+                  records={records}
+                  events={events}
+                  pendingApprovals={approvals.length}
+                  health={health}
+                  isStreaming={isStreaming}
+                  isLoading={isLoading}
+                  onNavigate={goTo}
+                />
+              }
+            />
+            <Route
+              path="/feed"
+              element={
+                <LiveFeedScreen
+                  events={events}
+                  isStreaming={isStreaming}
+                  onClear={() => setEvents([])}
+                />
+              }
+            />
+            <Route
+              path="/records"
+              element={
+                <RecordBrowserScreen
+                  records={records}
+                  totalCount={stats?.totalRecords}
+                  isLoading={isLoading}
+                  onFetchDetail={handleFetchRecordDetail}
+                />
+              }
+            />
+            <Route
+              path="/explain"
+              element={
+                <ExplainabilityScreen
+                  onFetchExplainability={handleFetchExplainability}
+                  onFetchRecordDetail={handleFetchRecordDetail}
+                />
+              }
+            />
+            <Route
+              path="/approvals"
+              element={
+                <ApprovalQueueScreen
+                  approvals={approvals}
+                  isLoading={isLoading}
+                  onDecision={handleDecision}
+                  onRefresh={fetchApprovals}
+                />
+              }
+            />
+            <Route
+              path="/security"
+              element={
+                <SecurityAuditScreen
+                  onFetchAudit={handleFetchAudit}
+                  onFetchRecordDetail={handleFetchRecordDetail}
+                />
+              }
+            />
+            <Route
+              path="/benchmarks"
+              element={<BenchmarkScreen onFetchBenchmarks={handleFetchBenchmarks} />}
+            />
+            <Route path="*" element={<Navigate to="/overview" replace />} />
+          </Routes>
+        </main>
+      </div>
     </div>
   );
 }

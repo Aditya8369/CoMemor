@@ -1,9 +1,23 @@
 ﻿<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="CoMemor Memory Console — local observability for persistent engineering memory." />
+    <link rel="icon" type="image/png" href="/comemor-logo.png" />
     <title>Memory Console — CoMemor</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+      try {
+        var saved = localStorage.getItem('agent-memory-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {
+        /* storage unavailable: keep the default theme */
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

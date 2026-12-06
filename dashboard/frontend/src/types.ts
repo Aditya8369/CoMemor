@@ -50,14 +50,21 @@ export interface FullMemoryRecord extends MemoryRecordSummary {
   fix: {
     explanation: string;
     commands: string[];
+    risk?: string;
     riskAssessment?: string;
   };
-  environment: {
+  environment?: {
+    envSchemaVersion?: number;
+    os?: string;
+    arch?: string;
+    node?: string;
+    packageManager?: string;
+    packageManagerSource?: string;
     lockfileHashes?: Record<string, string>;
-    runtimeVersion?: string;
-    normalizerVersion?: number;
   };
-  verification: {
+  schemaVersion?: number;
+  tags?: string[];
+  verification?: {
     status: string;
     verifiedAt?: string | null;
     method?: string;
@@ -97,26 +104,69 @@ export interface LogEvent {
   [key: string]: unknown;
 }
 
+/**
+ * Response of GET /api/explainability.
+ * The bridge cannot compute retrieval similarity (that happens in the MCP server's
+ * find_fix), so those fields are null and must never be rendered as zero.
+ */
+export interface ExplainabilityCandidate {
+  id: string;
+  command: string;
+  commandFamily: string;
+  matchType: 'exact' | 'fuzzy' | null;
+  similarityScore: number | null;
+  trustScore: number | null;
+  passesThreshold: boolean | null;
+  passedFilters: {
+    repository: boolean;
+    commandFamily: boolean;
+    exitCode: boolean;
+  } | null;
+  staleReasons: string[];
+  isStale: boolean;
+  isQuarantined: boolean;
+  note?: string;
+}
+
 export interface ExplainabilityData {
-  query: string;
+  query: string | null;
   threshold: number;
-  candidates: Array<{
-    id: string;
-    command: string;
-    commandFamily: string;
-    matchType: 'exact' | 'fuzzy';
-    similarityScore: number;
-    trustScore: number;
-    passesThreshold: boolean;
-    passedFilters: {
-      repository: boolean;
-      commandFamily: boolean;
-      exitCode: boolean;
-    };
-    staleReasons: string[];
-    isStale: boolean;
-    isQuarantined: boolean;
+  candidates: ExplainabilityCandidate[];
+  note?: string;
+}
+
+/** Response of GET /api/health. */
+export interface BridgeHealth {
+  service: string;
+  status: string;
+  memoryDir: string;
+  pid: number;
+  url: string | null;
+}
+
+/** Response of GET /api/security-audit. */
+export interface SecurityAuditData {
+  redactionLayers: Array<{
+    layer: string;
+    status: string;
+    patterns?: string[];
+    threshold?: number;
+    highEntropyCaptured?: boolean;
+    note?: string;
   }>;
+  poisoningAudit: {
+    totalInspected: number;
+    quarantinedCount: number;
+    quarantinedRecords: Array<{
+      id: string;
+      command: string;
+      createdAt: string;
+      flagReason: string;
+      status: string;
+    }>;
+    detectors: Array<{ id: string; name: string; status: string }>;
+    note?: string;
+  };
 }
 
 export interface BenchmarkData {
@@ -140,5 +190,46 @@ export interface BenchmarkData {
     staleReusePercent?: number;
     poisonedRetrievalPercent?: number;
     latencyDeltaMs: number;
+  }>;
+}
+
+/**
+ * Shape written by scripts/benchmark/harness.ts to .agent-memory/benchmark-results.json
+ * (served by GET /api/benchmark).
+ */
+export interface BenchmarkReport {
+  harnessVersion: string;
+  runDate: string;
+  modelId: string;
+  limitationWarning: string;
+  baselines: Array<{
+    name: string;
+    description: string;
+    scenarios?: unknown[];
+    successRate: number;
+    meanElapsedMs: number;
+    meanToolCalls: number;
+    falseReuseRate: number;
+    unsafeSuggestionRate: number;
+    p50LookupMs: number;
+    p95LookupMs: number;
+    storageBytes: number;
+  }>;
+  wilcoxon?: Record<
+    string,
+    Record<
+      string,
+      { W: number; p: number; r: number; n: number; interpretation: string; limitation?: string }
+    >
+  >;
+  retrievalLatency: Array<{ scale: number; p50Ms: number; p95Ms: number }>;
+  ablations: Array<{
+    name: string;
+    description?: string;
+    baselineRef?: string;
+    latencyDeltaMs: number;
+    poisonedRetrievalPercent?: number;
+    staleReusePercent?: number;
+    notes?: string;
   }>;
 }

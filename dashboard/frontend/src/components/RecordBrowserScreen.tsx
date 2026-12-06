@@ -1,40 +1,67 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import type { MemoryRecordSummary, FullMemoryRecord } from '../types.js';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, Database, Search } from 'lucide-react';
+import type { FullMemoryRecord, MemoryRecordSummary } from '../types.js';
 import { RecordDetailDrawer } from './RecordDetailDrawer.js';
+import { useRecordInspector } from '../hooks/useRecordInspector.js';
+import { PageHeader } from './shared/PageHeader.js';
+import { Section } from './shared/Section.js';
+import { Badge } from './shared/Badge.js';
+import { EmptyState } from './shared/EmptyState.js';
+import { ErrorState } from './shared/ErrorState.js';
+import { CopyButton } from './shared/CopyButton.js';
+import { Skeleton } from './shared/Skeleton.js';
+import { InfoTooltip } from './shared/InfoTooltip.js';
+import { describeVerification, formatPercent, formatRelative, shortHash } from '../lib/format.js';
 
 interface Props {
   records: MemoryRecordSummary[];
+  /** Total records in the store (GET /api/stats). The list itself is capped at 100. */
+  totalCount?: number;
   isLoading?: boolean;
   onFetchDetail: (id: string) => Promise<FullMemoryRecord | null>;
 }
 
-function IconSearch(): ReactNode {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
+type StatusFilter = 'all' | 'verified' | 'unverified' | 'failed' | 'quarantined';
+type SortKey = 'createdAt' | 'confidence';
+
+const RECORD_LIMIT = 100; // App requests /api/records?limit=100
+const isVerified = (s: string) => s === 'verified_success' || s === 'passed';
+
+const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'verified', label: 'Reported verified' },
+  { id: 'unverified', label: 'Unverified' },
+  { id: 'failed', label: 'Failed' },
+  { id: 'quarantined', label: 'Quarantined' },
+];
+
+function matchesStatus(r: MemoryRecordSummary, f: StatusFilter): boolean {
+  switch (f) {
+    case 'all':
+      return true;
+    case 'verified':
+      return isVerified(r.verificationStatus);
+    case 'failed':
+      return r.verificationStatus === 'failed';
+    case 'unverified':
+      return !isVerified(r.verificationStatus) && r.verificationStatus !== 'failed';
+    case 'quarantined':
+      return r.isQuarantined;
+  }
 }
 
-const RECORD_LIMIT = 100; // the bridge call in App.tsx requests /api/records?limit=100
-
-export function RecordBrowserScreen({ records, isLoading, onFetchDetail }: Props): ReactNode {
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [familyFilter, setFamilyFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [selectedRecord, setSelectedRecord] = useState<FullMemoryRecord | null>(null);
-  const [openingId, setOpeningId] = useState<string | null>(null);
-  const [detailError, setDetailError] = useState<string | null>(null);
+export function RecordBrowserScreen({
+  records,
+  totalCount,
+  isLoading,
+  onFetchDetail,
+}: Props): ReactNode {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [familyFilter, setFamilyFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortKey, setSortKey] = useState<SortKey>('createdAt');
+  const [sortDesc, setSortDesc] = useState(true);
+  const inspector = useRecordInspector(onFetchDetail);
 
   // Press "/" anywhere (outside an input) to jump to the search box.
   useEffect(() => {
@@ -51,347 +78,252 @@ export function RecordBrowserScreen({ records, isLoading, onFetchDetail }: Props
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const commandFamilies = ['all', ...Array.from(new Set(records.map((r) => r.commandFamily)))];
+  const families = useMemo(
+    () => Array.from(new Set(records.map((r) => r.commandFamily))).sort(),
+    [records],
+  );
 
-  const isRecordVerified = (status: string) => status === 'verified_success' || status === 'passed';
-
-  const filtered = records.filter((r) => {
-    if (familyFilter !== 'all' && r.commandFamily !== familyFilter) return false;
-    if (statusFilter === 'quarantined' && !r.isQuarantined) return false;
-    if (statusFilter === 'clean' && r.isQuarantined) return false;
-    if (statusFilter === 'verified' && !isRecordVerified(r.verificationStatus)) return false;
-
-    if (searchTerm) {
-      const q = searchTerm.toLowerCase();
+  const rows = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    const filtered = records.filter((r) => {
+      if (familyFilter !== 'all' && r.commandFamily !== familyFilter) return false;
+      if (!matchesStatus(r, statusFilter)) return false;
+      if (!q) return true;
       return (
         r.command.toLowerCase().includes(q) ||
         r.id.toLowerCase().includes(q) ||
         r.fingerprint.toLowerCase().includes(q) ||
         r.fixExplanation.toLowerCase().includes(q)
       );
-    }
-    return true;
-  });
+    });
+    const dir = sortDesc ? -1 : 1;
+    return [...filtered].sort((a, b) => {
+      if (sortKey === 'confidence') {
+        // Null confidence sorts last in both directions: it means "no data", not zero.
+        if (a.wilsonLowerBound === null && b.wilsonLowerBound === null) return 0;
+        if (a.wilsonLowerBound === null) return 1;
+        if (b.wilsonLowerBound === null) return -1;
+        return (a.wilsonLowerBound - b.wilsonLowerBound) * dir;
+      }
+      return (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * dir;
+    });
+  }, [records, familyFilter, statusFilter, searchTerm, sortKey, sortDesc]);
 
-  const verifiedTotal = records.filter((r) => isRecordVerified(r.verificationStatus)).length;
-  const quarantinedTotal = records.filter((r) => r.isQuarantined).length;
-  const hasActiveFilters = Boolean(searchTerm) || familyFilter !== 'all' || statusFilter !== 'all';
-
-  const handleRowClick = async (id: string) => {
-    if (openingId) return;
-    setOpeningId(id);
-    setDetailError(null);
-    try {
-      const full = await onFetchDetail(id);
-      if (full) setSelectedRecord(full);
-      else
-        setDetailError(
-          `Could not load record ${id}. Check that the bridge is running and try again.`,
-        );
-    } finally {
-      setOpeningId(null);
-    }
+  const hasFilters = searchTerm !== '' || familyFilter !== 'all' || statusFilter !== 'all';
+  const resetFilters = () => {
+    setSearchTerm('');
+    setFamilyFilter('all');
+    setStatusFilter('all');
   };
 
+  const toggleSort = (key: SortKey) => {
+    if (sortKey === key) setSortDesc((d) => !d);
+    else {
+      setSortKey(key);
+      setSortDesc(true);
+    }
+  };
+  const sortIcon = (key: SortKey): ReactNode =>
+    sortKey === key ? sortDesc ? <ArrowDown size={12} /> : <ArrowUp size={12} /> : null;
+  const ariaSort = (key: SortKey): 'ascending' | 'descending' | 'none' =>
+    sortKey === key ? (sortDesc ? 'descending' : 'ascending') : 'none';
+
+  const truncated = typeof totalCount === 'number' && totalCount > records.length;
+
   return (
-    <div>
-      <div className="screen-header">
-        <div className="screen-title-row">
-          <div>
-            <h1 className="screen-title">Record Browser & Detail</h1>
-            <p className="screen-subtitle">
-              Searchable catalog of error-fix memories, deterministic fingerprints, provenance
-              metadata, and supersedes history.
-            </p>
+    <>
+      <PageHeader
+        title="Memory records"
+        description="Failure → fix memories captured by agents. Select a row to inspect the full record, its redacted output and provenance."
+      />
+
+      {inspector.error && (
+        <ErrorState
+          title="Record could not be opened"
+          description={inspector.error}
+          onRetry={inspector.clearError}
+        />
+      )}
+
+      <Section flush>
+        <div className="toolbar">
+          <div className="search">
+            <Search size={14} aria-hidden="true" />
+            <input
+              id="record-search-input"
+              className="input"
+              type="search"
+              placeholder="Search command, ID, fingerprint, fix  ( / )"
+              aria-label="Search records"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
-        </div>
-      </div>
-
-      {/* Quick-filter summary strip */}
-      <div className="mini-stats">
-        <button
-          type="button"
-          className="mini-stat"
-          onClick={() => setStatusFilter('all')}
-          title="Show every record"
-        >
-          <span>Total</span>
-          <strong>{records.length}</strong>
-        </button>
-        <button
-          type="button"
-          className="mini-stat success"
-          onClick={() => setStatusFilter('verified')}
-          title="Show only verified records"
-        >
-          <span>Verified</span>
-          <strong>{verifiedTotal}</strong>
-        </button>
-        <button
-          type="button"
-          className={`mini-stat ${quarantinedTotal > 0 ? 'danger' : ''}`}
-          onClick={() => setStatusFilter('quarantined')}
-          title="Show only quarantined records"
-        >
-          <span>Quarantined</span>
-          <strong>{quarantinedTotal}</strong>
-        </button>
-        <div className="mini-stat" aria-live="polite">
-          <span>Showing</span>
-          <strong>{filtered.length}</strong>
-        </div>
-      </div>
-
-      {/* Filter Toolbar */}
-      <div className="panel toolbar">
-        <div className="toolbar-group toolbar-search">
-          <input
-            id="record-search-input"
-            type="text"
-            className="input"
-            placeholder="Search commands, fingerprints, or explanations... (Press '/' to focus)"
-            aria-label="Search records"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ width: '100%' }}
-          />
-        </div>
-
-        <div className="toolbar-group">
           <select
-            id="family-filter-select"
-            className="input"
+            className="select"
+            aria-label="Filter by command family"
             value={familyFilter}
             onChange={(e) => setFamilyFilter(e.target.value)}
-            aria-label="Filter by command family"
           >
-            <option value="all">All Command Families</option>
-            {commandFamilies
-              .filter((f) => f !== 'all')
-              .map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
+            <option value="all">All command families</option>
+            {families.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
           </select>
-
-          <select
-            id="status-filter-select"
-            className="input"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by record status"
-          >
-            <option value="all">All Verification Statuses</option>
-            <option value="clean">Clean (Unquarantined)</option>
-            <option value="quarantined">Quarantined (Flagged)</option>
-            <option value="verified">Verified Only (Passing)</option>
-          </select>
-
-          {hasActiveFilters && (
-            <button
-              className="btn btn-outline btn-sm"
-              onClick={() => {
-                setSearchTerm('');
-                setFamilyFilter('all');
-                setStatusFilter('all');
-              }}
-            >
-              Reset Filters
+          <div className="segmented" role="group" aria-label="Filter by status">
+            {STATUS_FILTERS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={statusFilter === s.id}
+                onClick={() => setStatusFilter(s.id)}
+              >
+                {s.label}
+                <span className="count">
+                  {records.filter((r) => matchesStatus(r, s.id)).length}
+                </span>
+              </button>
+            ))}
+          </div>
+          {hasFilters && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilters}>
+              Reset
             </button>
           )}
         </div>
-      </div>
 
-      {detailError && (
-        <div className="error-banner" role="alert">
-          <div>{detailError}</div>
-          <button className="btn btn-outline btn-sm" onClick={() => setDetailError(null)}>
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {/* Tabular Data Catalog */}
-      <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-        <div className="table-container table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Record ID</th>
-                <th>Target Command</th>
-                <th>Family</th>
-                <th>Fingerprint (SHA-256)</th>
-                <th>Wilson Lower Bound</th>
-                <th>Integrity Status</th>
-                <th>Created</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, idx) => (
-                  <tr key={idx}>
-                    <td>
-                      <div className="skeleton-box" style={{ width: '80px', height: '18px' }} />
-                    </td>
-                    <td>
-                      <div className="skeleton-box" style={{ width: '180px', height: '18px' }} />
-                    </td>
-                    <td>
-                      <div className="skeleton-box" style={{ width: '60px', height: '18px' }} />
-                    </td>
-                    <td>
-                      <div className="skeleton-box" style={{ width: '120px', height: '18px' }} />
-                    </td>
-                    <td>
-                      <div className="skeleton-box" style={{ width: '70px', height: '18px' }} />
-                    </td>
-                    <td>
-                      <div className="skeleton-box" style={{ width: '85px', height: '18px' }} />
-                    </td>
-                    <td>
-                      <div className="skeleton-box" style={{ width: '80px', height: '18px' }} />
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div
-                        className="skeleton-box"
-                        style={{ width: '60px', height: '24px', marginLeft: 'auto' }}
-                      />
-                    </td>
-                  </tr>
-                ))
-              ) : filtered.length === 0 ? (
+        {isLoading && records.length === 0 ? (
+          <div style={{ padding: 16 }} aria-busy="true" aria-label="Loading records">
+            <Skeleton height={36} />
+            <div style={{ height: 8 }} />
+            <Skeleton height={36} />
+            <div style={{ height: 8 }} />
+            <Skeleton height={36} />
+          </div>
+        ) : records.length === 0 ? (
+          <EmptyState
+            icon={<Database size={20} strokeWidth={1.5} />}
+            title="No memory records yet"
+            description="Records are created when an agent calls record_failure_success through the CoMemor MCP server after fixing a failing command."
+          />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            icon={<Search size={20} strokeWidth={1.5} />}
+            title="No records match"
+            description="Nothing in the loaded records matches the current search and filters."
+            action={
+              <button type="button" className="btn btn-secondary btn-sm" onClick={resetFilters}>
+                Reset filters
+              </button>
+            }
+          />
+        ) : (
+          <div className="table-wrap is-tall">
+            <table className="table" style={{ minWidth: 960 }}>
+              <thead>
                 <tr>
-                  <td colSpan={8} style={{ padding: '3rem 1.5rem' }}>
-                    <div className="empty-state">
-                      <div className="empty-state-icon">
-                        <IconSearch />
-                      </div>
-                      <h2 className="empty-state-title">No Matching Memory Records</h2>
-                      <p className="empty-state-desc">
-                        {records.length === 0
-                          ? 'The memory database is currently empty. Run test executions or benchmarks to seed records.'
-                          : 'No records match your active search terms or filter selection.'}
-                      </p>
-                    </div>
-                  </td>
+                  <th>Command</th>
+                  <th>Status</th>
+                  <th aria-sort={ariaSort('confidence')}>
+                    <button
+                      type="button"
+                      className="th-sort"
+                      onClick={() => toggleSort('confidence')}
+                    >
+                      Fix confidence {sortIcon('confidence')}
+                    </button>{' '}
+                    <InfoTooltip content="Wilson 95% lower bound of the fix success rate from reported verification attempts. “—” means no attempts have been reported; it is not 0%." />
+                  </th>
+                  <th>Exit</th>
+                  <th>Repository</th>
+                  <th aria-sort={ariaSort('createdAt')}>
+                    <button
+                      type="button"
+                      className="th-sort"
+                      onClick={() => toggleSort('createdAt')}
+                    >
+                      Captured {sortIcon('createdAt')}
+                    </button>
+                  </th>
+                  <th>Fingerprint</th>
                 </tr>
-              ) : (
-                filtered.map((r) => (
-                  <tr
-                    key={r.id}
-                    className="row-clickable"
-                    onClick={() => void handleRowClick(r.id)}
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') void handleRowClick(r.id);
-                    }}
-                  >
-                    <td>
-                      <span
-                        className="mono"
-                        style={{ fontWeight: 600, color: 'var(--text-primary)' }}
-                      >
-                        {r.id}
-                      </span>
-                    </td>
-                    <td>
-                      <code
-                        className="cell-clip"
-                        style={{
-                          display: 'block',
-                          fontSize: '0.8rem',
-                          color: 'var(--text-primary)',
-                        }}
-                        title={r.command}
-                      >
-                        {r.command}
-                      </code>
-                    </td>
-                    <td>
-                      <span className="badge gray">{r.commandFamily}</span>
-                    </td>
-                    <td>
-                      <span
-                        className="mono"
-                        style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}
-                        title={r.fingerprint}
-                      >
-                        {r.fingerprint.slice(0, 16)}…
-                      </span>
-                    </td>
-                    <td>
-                      {r.wilsonLowerBound !== null ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span
-                            className="mono"
-                            style={{ fontWeight: 600, color: 'var(--status-success)' }}
-                          >
-                            {(r.wilsonLowerBound * 100).toFixed(1)}%
-                          </span>
-                          <div className="metric-bar" style={{ width: '45px', margin: 0 }}>
-                            <div
-                              style={{
-                                width: `${Math.min(100, Math.max(0, r.wilsonLowerBound * 100))}%`,
-                                background: 'var(--status-success)',
-                              }}
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)' }}>—</span>
-                      )}
-                    </td>
-                    <td>
-                      {r.isQuarantined ? (
-                        <span className="badge rose">QUARANTINED</span>
-                      ) : isRecordVerified(r.verificationStatus) ? (
-                        <span className="badge emerald">VERIFIED</span>
-                      ) : r.verificationStatus === 'failed' ? (
-                        <span className="badge amber">FAILED</span>
-                      ) : (
-                        <span className="badge gray">RECORDED</span>
-                      )}
-                    </td>
-                    <td
-                      style={{
-                        fontSize: '0.76rem',
-                        color: 'var(--text-muted)',
-                        whiteSpace: 'nowrap',
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const v = describeVerification(r.verificationStatus);
+                  return (
+                    <tr
+                      key={r.id}
+                      className="is-clickable"
+                      tabIndex={0}
+                      aria-busy={inspector.openingId === r.id}
+                      onClick={() => void inspector.inspect(r.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          void inspector.inspect(r.id);
+                        }
                       }}
                     >
-                      {new Date(r.createdAt).toLocaleDateString()}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button
-                        className="btn btn-outline btn-sm"
-                        disabled={openingId !== null}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void handleRowClick(r.id);
-                        }}
-                        aria-label={`Inspect record ${r.id}`}
-                      >
-                        {openingId === r.id ? 'Opening…' : 'Inspect →'}
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        {!isLoading && records.length > 0 && (
-          <div className="table-footer">
-            Showing {filtered.length} of {records.length} loaded records
-            {records.length >= RECORD_LIMIT ? ` (latest ${RECORD_LIMIT} from the bridge)` : ''}
+                      <td>
+                        <div className="cell-cmd cell-clip" title={r.command}>
+                          {r.command}
+                        </div>
+                        <div className="cell-secondary">{r.commandFamily}</div>
+                      </td>
+                      <td>
+                        <div className="chip-row">
+                          {r.isQuarantined ? (
+                            <Badge tone="danger">Quarantined</Badge>
+                          ) : (
+                            <Badge tone={v.tone}>{v.label}</Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="num">{formatPercent(r.wilsonLowerBound, 1)}</td>
+                      <td className="mono">{r.exitCode}</td>
+                      <td>
+                        <div
+                          className="cell-clip mono"
+                          style={{ maxWidth: 180 }}
+                          title={r.repositoryId}
+                        >
+                          {r.repositoryId}
+                        </div>
+                      </td>
+                      <td title={r.createdAt}>{formatRelative(r.createdAt)}</td>
+                      <td>
+                        <div className="cell-fp">
+                          <span className="mono muted">{shortHash(r.fingerprint, 10)}</span>
+                          <CopyButton value={r.fingerprint} label="Copy fingerprint" />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
 
-      {/* Slide-Out Detail Drawer */}
-      <RecordDetailDrawer record={selectedRecord} onClose={() => setSelectedRecord(null)} />
-    </div>
+        {records.length > 0 && (
+          <div className="table-foot">
+            <span>
+              {rows.length} of {records.length} loaded records
+              {truncated && ` · store holds ${String(totalCount)}`}
+            </span>
+            <span>
+              {truncated
+                ? `Search and filters apply to the newest ${String(RECORD_LIMIT)} records only`
+                : 'Search and filters run in your browser'}
+            </span>
+          </div>
+        )}
+      </Section>
+
+      <RecordDetailDrawer record={inspector.record} onClose={inspector.close} />
+    </>
   );
 }

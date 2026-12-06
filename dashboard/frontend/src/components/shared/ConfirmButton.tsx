@@ -40,6 +40,7 @@ export function ConfirmButton({
 
   return (
     <button
+      type="button"
       className={`${buttonClass} ${className}`.trim()}
       disabled={disabled}
       onClick={handleClick}
