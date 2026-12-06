@@ -66,7 +66,7 @@ export interface ApprovalRecord {
   approvalId: string;
   createdAt: string;
   command: string;
-  decision: 'approve' | 'reject';
+  decision: 'approve' | 'reject' | 'deny';
   resolvedBy?: string;
   resolvedAt?: string;
 }
@@ -398,7 +398,9 @@ export class CommandPolicyEngine {
           if (
             typeof record.command !== 'string' ||
             typeof record.approvalId !== 'string' ||
-            (record.decision !== 'approve' && record.decision !== 'reject')
+            (record.decision !== 'approve' &&
+              record.decision !== 'reject' &&
+              record.decision !== 'deny')
           ) {
             continue; // Skip malformed lines
           }
@@ -429,7 +431,12 @@ export class CommandPolicyEngine {
    * Queues an approval request in .agent-memory/approvals-pending.jsonl.
    * Redacts sensitive data before writing.
    */
-  queueApproval(commandString: string, risk: Risk, recordId?: string): string {
+  queueApproval(
+    commandString: string,
+    risk: Risk,
+    recordId?: string,
+    riskReasons: string[] = [],
+  ): string {
     const pendingPath = path.join(this.memoryDir, 'approvals-pending.jsonl');
     const dir = path.dirname(pendingPath);
     if (!fs.existsSync(dir)) {
@@ -442,7 +449,10 @@ export class CommandPolicyEngine {
       createdAt: new Date().toISOString(),
       requestedCommand: redactSensitiveData(commandString),
       recordId: recordId ?? null,
-      risk,
+      risk: {
+        level: risk,
+        reasons: riskReasons,
+      },
       reason: 'Requires human operator review before execution by host agent/IDE',
       status: 'pending',
     };
@@ -493,7 +503,12 @@ export class CommandPolicyEngine {
     }
 
     // Live execution requested: Server-side execution is removed.
-    const approvalId = this.queueApproval(commandString, policy.risk, recordId);
+    const approvalId = this.queueApproval(
+      commandString,
+      policy.risk,
+      recordId,
+      policy.riskReasons ?? [],
+    );
     return {
       status: 'pending_approval',
       approvalId,

@@ -84,6 +84,28 @@ function calculateWilsonScoreLowerBound(successes: number, total: number, z = 1.
   return Number(lowerBound.toFixed(4));
 }
 
+const RECOGNIZED_RISK_LEVELS = new Set(['low', 'medium', 'high']);
+
+function normalizePendingRisk(rawRisk: unknown): { level: string; reasons: string[] } {
+  if (typeof rawRisk === 'string') {
+    const normalized = rawRisk.trim().toLowerCase();
+    return {
+      level: RECOGNIZED_RISK_LEVELS.has(normalized) ? normalized : 'unknown',
+      reasons: [],
+    };
+  }
+  if (typeof rawRisk === 'object' && rawRisk !== null) {
+    const obj = rawRisk as { level?: unknown; reasons?: unknown };
+    const rawLevel = typeof obj.level === 'string' ? obj.level.trim().toLowerCase() : '';
+    const level = RECOGNIZED_RISK_LEVELS.has(rawLevel) ? rawLevel : 'unknown';
+    const reasons = Array.isArray(obj.reasons)
+      ? obj.reasons.filter((r): r is string => typeof r === 'string')
+      : [];
+    return { level, reasons };
+  }
+  return { level: 'unknown', reasons: [] };
+}
+
 export class BridgeStorage {
   private memoryDir: string;
   private dbPath: string;
@@ -479,9 +501,14 @@ export class BridgeStorage {
     for (const line of pendingContent.split('\n')) {
       if (!line.trim()) continue;
       try {
-        const item = JSON.parse(line) as PendingApproval;
-        if (item.approvalId && !resolvedIds.has(item.approvalId)) {
-          results.push(item);
+        const raw = JSON.parse(line) as Omit<PendingApproval, 'risk'> & {
+          risk?: string | { level?: string; reasons?: string[] };
+        };
+        if (raw.approvalId && !resolvedIds.has(raw.approvalId)) {
+          results.push({
+            ...raw,
+            risk: normalizePendingRisk(raw.risk),
+          });
         }
       } catch {}
     }

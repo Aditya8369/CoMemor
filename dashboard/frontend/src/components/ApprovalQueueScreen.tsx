@@ -26,10 +26,10 @@ function IconShield(): ReactNode {
   );
 }
 
-const RISK_ORDER: Record<string, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+const RISK_ORDER: Record<string, number> = { HIGH: 0, UNKNOWN: 1, MEDIUM: 2, LOW: 3 };
 
 function riskRank(level?: string): number {
-  return RISK_ORDER[level?.toUpperCase() ?? ''] ?? 3;
+  return RISK_ORDER[level?.trim().toUpperCase() ?? ''] ?? 1;
 }
 
 export function ApprovalQueueScreen({
@@ -68,14 +68,15 @@ export function ApprovalQueueScreen({
   };
 
   const getRiskBadge = (level?: string) => {
-    switch (level?.toUpperCase()) {
+    switch (level?.trim().toUpperCase()) {
       case 'HIGH':
         return <span className="badge rose">HIGH RISK LEVEL</span>;
       case 'MEDIUM':
         return <span className="badge gray">MEDIUM RISK LEVEL</span>;
       case 'LOW':
-      default:
         return <span className="badge emerald">LOW RISK LEVEL</span>;
+      default:
+        return <span className="badge gray">UNKNOWN RISK — REVIEW REQUIRED</span>;
     }
   };
 

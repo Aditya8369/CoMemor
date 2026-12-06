@@ -171,16 +171,24 @@ describe('CommandPolicyEngine — approval gate', () => {
     expect(result.approvalId).toBeDefined();
   });
 
-  it('queues approval in approvals-pending.jsonl when live run blocked', async () => {
-    const result = await engine.verifyFix('npm test', false);
+  it('queues approval in approvals-pending.jsonl with structured risk and reasons when live run blocked', async () => {
+    const result = await engine.verifyFix('npx eslint .', false);
     expect(result.status).toBe('pending_approval');
 
     const pendingPath = path.join(tmpDir, '.agent-memory', 'approvals-pending.jsonl');
     expect(fs.existsSync(pendingPath)).toBe(true);
     const content = fs.readFileSync(pendingPath, 'utf8').trim();
-    const parsed = JSON.parse(content) as { approvalId: string; requestedCommand: string };
+    const parsed = JSON.parse(content) as {
+      approvalId: string;
+      requestedCommand: string;
+      risk: { level: string; reasons: string[] };
+    };
     expect(parsed.approvalId).toBe(result.approvalId);
-    expect(parsed.requestedCommand).toBe('npm test');
+    expect(parsed.requestedCommand).toBe('npx eslint .');
+    expect(parsed.risk).toEqual({
+      level: 'high',
+      reasons: expect.arrayContaining([expect.stringContaining('npx')]),
+    });
   });
 
   it('dry-run is allowed for any policy-passing command', async () => {
@@ -227,6 +235,47 @@ describe('CommandPolicyEngine — approval gate', () => {
     );
 
     expect(engine.hasResolvedApproval('npm test')).toBe(false);
+  });
+
+  it('does not approve when approval entry has decision=deny (dashboard bridge format)', () => {
+    const memoryDir = path.join(tmpDir, '.agent-memory');
+    fs.mkdirSync(memoryDir, { recursive: true });
+    const approval = {
+      approvalId: 'appr_denied',
+      createdAt: new Date().toISOString(),
+      command: 'npm test',
+      decision: 'deny',
+      operatorNotes: 'Denied in dashboard',
+      resolvedAt: new Date().toISOString(),
+    };
+    fs.writeFileSync(
+      path.join(memoryDir, 'approvals-resolved.jsonl'),
+      JSON.stringify(approval) + '\n',
+      'utf8',
+    );
+
+    expect(engine.hasResolvedApproval('npm test', 'appr_denied')).toBe(false);
+    expect(engine.hasResolvedApproval('npm test')).toBe(false);
+  });
+
+  it('recognizes approve records written in Dashboard Bridge format', () => {
+    const memoryDir = path.join(tmpDir, '.agent-memory');
+    fs.mkdirSync(memoryDir, { recursive: true });
+    const approval = {
+      approvalId: 'appr_bridge_approved',
+      command: 'npm test',
+      decision: 'approve',
+      operatorNotes: 'Approved via Dashboard UI',
+      resolvedAt: new Date().toISOString(),
+    };
+    fs.writeFileSync(
+      path.join(memoryDir, 'approvals-resolved.jsonl'),
+      JSON.stringify(approval) + '\n',
+      'utf8',
+    );
+
+    expect(engine.hasResolvedApproval('npm test', 'appr_bridge_approved')).toBe(true);
+    expect(engine.hasResolvedApproval('npm test')).toBe(true);
   });
 });
 
