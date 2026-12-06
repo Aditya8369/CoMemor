@@ -100,14 +100,15 @@ cd /path/to/my-project
 # Create memory directory
 mkdir -p .agent-memory
 
-# Touch the source-of-truth append-only JSONL file
+# Touch the source-of-truth append-only JSONL files
 touch .agent-memory/records.jsonl
+touch .agent-memory/verification-events.jsonl
 
 # Initialize schema version
 echo 1 > .agent-memory/schema-version
 ```
 
-Configure `.gitignore` in your target repository so that only the immutable source-of-truth (`records.jsonl`) is tracked in git, while ephemeral caches and logs remain local:
+Configure `.gitignore` in your target repository so that only the immutable source-of-truth logs (`records.jsonl` and `verification-events.jsonl`) are tracked in git, while ephemeral caches and local coordination files remain untracked:
 ```gitignore
 # In my-project/.gitignore:
 .agent-memory/index.db*
@@ -117,7 +118,7 @@ Configure `.gitignore` in your target repository so that only the immutable sour
 .agent-memory/dashboard.json
 .agent-memory/.dashboard-launch.lockfile
 ```
-*(Notice: `.agent-memory/records.jsonl` is explicitly **committed to git** so your entire team shares memory across machines and branches!)*
+*(Notice: `.agent-memory/records.jsonl` and `.agent-memory/verification-events.jsonl` are explicitly **committed to git** so your entire team shares memory and confidence evidence across machines and branches!)*
 
 ---
 
@@ -276,7 +277,7 @@ sequenceDiagram
 
 ## 7. Launching the Observability Dashboard
 
-When you run `npx comemor` (without `--no-dashboard`), CoMemor starts the bundled dashboard automatically on `http://127.0.0.1:4321` (with automatic port-conflict fallback and same-workspace reuse).
+When you run `npx comemor` (without `--no-dashboard`), CoMemor starts the bundled dashboard automatically on `http://127.0.0.1:4321` (with automatic port-conflict fallback and same-workspace reuse). When launched directly in an interactive terminal (`TTY`), `npx comemor` also opens a `stderr`-bound slash-command REPL (`/help`, `/log [n]`, `/stats`, `/records [n]`, `/status`, `/dashboard`, `/clear`, `/version`, `/quit`).
 
 To run only the standalone dashboard process manually:
 

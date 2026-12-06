@@ -105,5 +105,5 @@ When running from a built local repository checkout (`npm run build:all`), point
 ## stdout / stderr Invariant
 
 The MCP server **never** writes banners, logs, or Node warnings to `stdout` — `stdout` carries JSON-RPC 2.0 framing only.
-- Interactive terminals (`stderr.isTTY`) render the compact status banner on `stderr`.
-- Non-TTY MCP hosts receive a single concise readiness line on `stderr`, with structured Pino logs written to `.agent-memory/logs.jsonl` (and streamed to `stderr` when `--verbose` is passed).
+- Interactive terminals (`stdin.isTTY && stderr.isTTY`) render the monochrome CoMemor banner and open the interactive `stderr`-bound slash-command REPL (`Tab` completion, `/help`, `/log`, `/stats`, `/records`, `/status`, `/dashboard`, `/clear`, `/version`, `/quit`).
+- Non-TTY MCP hosts bypass the REPL completely and receive a single concise readiness line on `stderr`, with structured Pino logs written to `.agent-memory/logs.jsonl` (and streamed to `stderr` when `--verbose` is passed).

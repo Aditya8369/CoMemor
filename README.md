@@ -10,8 +10,13 @@
 ---
 
 <figure align="center">
-  <img width="1821" alt="CoMemor Dashboard" src="https://github.com/user-attachments/assets/5b9799f5-5c07-48c1-91b3-3a08ae65312f" />
-  <figcaption><b>Figure 1:</b> CoMemor Memory Console Dashboard</figcaption>
+  <img width="1821" alt="CoMemor Memory Console Dashboard" src="docs/images/dashboard-console.jpg" />
+  <figcaption><b>Figure 1:</b> CoMemor Memory Console Dashboard (<code>http://127.0.0.1:4321</code>)</figcaption>
+</figure>
+
+<figure align="center">
+  <img width="1040" alt="CoMemor Interactive CLI View" src="docs/images/cli-view.png" />
+  <figcaption><b>Figure 2:</b> CoMemor Interactive CLI &amp; REPL View (<code>npx comemor</code>)</figcaption>
 </figure>
 
 ---
@@ -284,7 +289,7 @@ Save the above rules/instructions in 'AGENTS.md' in project root directory or ot
 
 ## Memory Console Dashboard
 
-CoMemor ships with a built-in local dashboard — no separate install or setup needed. When you run `npx comemor`, CoMemor starts both the MCP stdio server and the local dashboard automatically (reusing an existing dashboard instance if another MCP client is already serving the same workspace).
+CoMemor ships with a built-in local dashboard and interactive terminal interface — no separate install or setup needed. When you run `npx comemor` in a terminal, CoMemor starts the MCP stdio server, auto-launches the bundled local dashboard (reusing a healthy instance for the same workspace after verifying its UI assets load), and opens an interactive `stderr`-bound slash-command REPL (`/help`, `/log`, `/records`, `/stats`, `/status`, `/dashboard`). Non-TTY MCP hosts automatically skip the banner and REPL.
 
 ```bash
 # Start CoMemor (MCP server + auto-launched dashboard at http://127.0.0.1:4321)
@@ -318,11 +323,13 @@ All data lives in `.agent-memory/` inside your project directory:
 
 ```
 .agent-memory/
-  records.jsonl           — Append-only fix records (safe to commit after reviewing contents)
-  index.db                — SQLite FTS5 index (gitignored, rebuilt automatically)
-  logs.jsonl              — Operational logs (gitignored)
-  approvals-pending.jsonl — Proposed fix commands logged by verify_fix (gitignored)
+  records.jsonl            — Append-only fix records (safe to commit after reviewing contents)
+  verification-events.jsonl — Append-only outcome events driving Wilson CI scores (safe to commit)
+  index.db                 — SQLite FTS5 index (gitignored, rebuilt automatically)
+  logs.jsonl               — Operational logs (gitignored)
+  approvals-pending.jsonl  — Proposed fix commands logged by verify_fix (gitignored)
   approvals-resolved.jsonl — Operator decision audit log (gitignored)
+  dashboard.json           — Active dashboard URL/PID coordination metadata (gitignored)
 ```
 
 Add to your `.gitignore` (if not already present):
@@ -351,14 +358,15 @@ The `records.jsonl` file is designed to be safe to commit — secrets are stripp
 | `--dir <path>` / `AGENT_MEMORY_DIR` | `.agent-memory/` in cwd | Override the storage directory path |
 | `--repo <name>` / `AGENT_MEMORY_REPO` | Git repo / dir name | Override the repository identifier used for staleness checks |
 | `-v, --verbose` / `COMEMOR_VERBOSE=1` | Off | Stream raw Pino JSON logs and SQLite notice to `stderr` |
+| `-V, --version` / `-h, --help` | — | Print version or CLI usage to `stderr` and exit |
 | `BRIDGE_PORT` | `4321` | Port override when invoking `npx comemor-dashboard` directly |
 | `NO_COLOR=1` / `COMEMOR_ASCII=1` | Auto-detected | Disable ANSI colors or render 7-bit ASCII terminal fallback |
 
-**Interactive terminal commands (when running `npx comemor` directly in a TTY):**
+**Interactive terminal commands (when running `npx comemor` directly in a TTY, with `Tab` completion):**
 - `/help` — Show interactive command reference
-- `/log [n]` — Summarize recent `.agent-memory/logs.jsonl` events (e.g. `/log 15` or `/log [15]`)
+- `/log [n]` — Summarize recent `.agent-memory/logs.jsonl` events (e.g. `/log 15` or `/log [15]`, max 100)
 - `/stats` — Display record, verification, quarantine, and pending-approval counts
-- `/records [n]` — List the latest stored failure-fix records (e.g. `/records 10` or `/records [10]`)
+- `/records [n]` — List the latest stored failure-fix records (e.g. `/records 10` or `/records [10]`, max 50)
 - `/status` — Show live MCP server, memory store, and dashboard health
 - `/dashboard` — Show active Memory Console URL and reachability
 - `/clear` — Clear terminal and redraw the CoMemor banner
@@ -394,16 +402,16 @@ The `records.jsonl` file is designed to be safe to commit — secrets are stripp
 ```
 src/               MCP server source (TypeScript)
   server.ts        Entry point — stdio JSON-RPC transport + CLI bootstrap
-  cli/             Terminal UI banner, flag parser, dashboard lifecycle manager
+  cli/             Terminal UI banner, interactive REPL commands, flag parser, dashboard lifecycle manager
   core/            Normalize, fingerprint, redact, match, poison detection, warning filter
   storage/         JSONL append + SQLite FTS5 index + verification events adapters
   tools/           MCP tool handlers
   policy/          Command allowlist and policy assessment engine
 dashboard/
-  bridge/          Read-only Fastify HTTP bridge to .agent-memory data
+  bridge/          Read-only Fastify HTTP bridge to .agent-memory data (bundled to dist/bundle.cjs)
   frontend/        React + Vite Memory Console (pre-built, ships in package)
 tests/             Unit, integration, security, and e2e test suites
-docs/              Architecture decisions (ADRs), operations guide, evaluation
+docs/              Architecture decisions (ADRs), operations guide, SBOM, release checklist, evaluation
 ```
 
 ---

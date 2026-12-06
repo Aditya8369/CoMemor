@@ -37,39 +37,38 @@ We deliberately pair **Plus Jakarta Sans** (a geometric, highly legible modern g
 
 ## 3. Color System & Semantic Severity Architecture
 
-The color system is engineered specifically around safety, integrity, and trust. Every color token is calibrated in both Dark Mode (Obsidian / Slate) and Light Mode (Architectural Zinc / Pearl Slate) to meet or exceed **WCAG AA (minimum 4.5:1 contrast ratio for body text, 3:1 for large text/graphical elements)**.
+The color system is engineered specifically around minimalist monochrome hierarchy, clarity, and trust. Every color token is calibrated in both Dark Mode (Obsidian) and Light Mode (Zinc/Pearl) to maintain strong legibility across dense telemetry tables, status pills, and drawers.
 
 ### 3.1 Structural & Neutral Tokens
 
-| Token | Dark Mode Value | Light Mode Value | Functional Usage | Contrast Ratio |
-| :--- | :--- | :--- | :--- | :--- |
-| `--bg-canvas` | `#080b11` | `#f8fafc` | Global application viewport background | N/A (base) |
-| `--bg-surface` | `#0e131f` | `#ffffff` | Primary panel & container background | > 15:1 vs text |
-| `--bg-subtle` | `#141b2d` | `#f1f5f9` | Secondary nested sections, code blocks, controls | > 12:1 vs text |
-| `--bg-card-hover` | `#1c253d` | `#e2e8f0` | Hovered interactive table row / card | Non-disruptive feedback |
-| `--border-subtle` | `#1e293b` | `#cbd5e1` | Standard container and divider borders | Structure demarcation |
-| `--border-strong` | `#334155` | `#94a3b8` | Active borders, input borders, hover outlines | High-confidence bounds |
-| `--border-focus` | `#0ea5e9` | `#0284c7` | Focused input / keyboard accessibility ring | 3:1 graphical boundary |
-| `--text-primary` | `#f8fafc` | `#0f172a` | Primary headings, values, key information | ≥ 14:1 (WCAG AAA) |
-| `--text-secondary`| `#94a3b8` | `#475569` | Explanations, descriptive copy, active labels | ≥ 5.2:1 (WCAG AA) |
-| `--text-muted` | `#64748b` | `#64748b` | Captions, metadata, inactive labels, placeholders | ≥ 4.6:1 (WCAG AA) |
+| Token | Dark Mode Value | Light Mode Value | Functional Usage |
+| :--- | :--- | :--- | :--- |
+| `--bg-canvas` | `#0a0a0b` | `#f7f7f8` | Global application viewport background |
+| `--bg-surface` | `#131315` | `#ffffff` | Primary panel & container background |
+| `--bg-subtle` | `#1a1a1d` | `#f0f0f2` | Secondary nested sections, controls |
+| `--bg-card-hover` | `#1f1f23` | `#f4f4f6` | Hovered interactive table row / card |
+| `--bg-code` | `#08080a` | `#16181c` | Code, command, and JSONL blocks |
+| `--border-subtle` | `#232326` | `#e4e4e7` | Standard container and divider borders |
+| `--border-strong` | `#3a3a40` | `#a1a1aa` | Active borders, input borders, hover outlines |
+| `--border-focus` | `#71717a` | `#18181b` | Focused input / keyboard accessibility ring |
+| `--text-primary` | `#f2f3f5` | `#16181c` | Primary headings, values, key information |
+| `--text-secondary`| `#90949c` | `#52575f` | Explanations, descriptive copy, active labels |
+| `--text-muted` | `#666a73` | `#7d8390` | Captions, metadata, inactive labels, placeholders |
 
-### 3.2 Semantic Severity & Domain Tokens
+### 3.2 Semantic Severity & Accent Tokens
 
 | Semantic Role | Token | Dark Mode | Light Mode | System Meaning & Rationale |
 | :--- | :--- | :--- | :--- | :--- |
-| **Verified / Safe** | `--status-success` | `#389369` | `#059669` | Caller-verified or operator-reviewed fixes, passing Wilson confidence bounds, healthy SSE pipeline. |
-| **Verified BG** | `--status-success-bg`| `rgba(16, 185, 129, 0.12)` | `rgba(5, 150, 105, 0.10)` | Soft tinted container for verified elements. |
-| **Verified Border** | `--status-success-bd`| `rgba(16, 185, 129, 0.35)` | `rgba(5, 150, 105, 0.30)` | Subtle perimeter delimiter. |
-| **Stale / Warning** | `--status-warning` | `#f59e0b` | `#d97706` | Lockfile hash mismatches, age TTL drift, medium risk approvals. |
-| **Stale BG** | `--status-warning-bg`| `rgba(245, 158, 11, 0.12)` | `rgba(217, 119, 6, 0.10)` | Warning notification background. |
-| **Stale Border** | `--status-warning-bd`| `rgba(245, 158, 11, 0.35)` | `rgba(217, 119, 6, 0.30)` | Warning border perimeter. |
-| **Quarantine / Hazard**| `--status-danger` | `#f43f5e` | `#dc2626` | Persisted-retrieval poisoning alerts, high-risk commands, failed filters. |
-| **Quarantine BG** | `--status-danger-bg` | `rgba(244, 63, 94, 0.12)` | `rgba(220, 38, 38, 0.10)` | High-visibility isolation background. |
-| **Quarantine Border**| `--status-danger-bd` | `rgba(244, 63, 94, 0.35)` | `rgba(220, 38, 38, 0.30)` | High-risk callout perimeter. |
-| **Diagnostic / Cyan** | `--accent-cyan` | `#06b6d4` | `#0891b2` | Exact match badges, fingerprints, diagnostic queries, active tabs. |
-| **Provenance / Violet**| `--accent-violet` | `#8b5cf6` | `#7c3aed` | Provenance chains, command family chips, Git history, baseline comparison. |
-| **Latency / Azure** | `--accent-blue` | `#38bdf8` | `#0284c7` | FTS5 benchmark times, retrieval latency, protocol channel chips. |
+| **Verified / Safe** | `--status-success` | `#389369` | `#237750` | Caller-verified or operator-reviewed fixes, passing Wilson confidence bounds, healthy SSE pipeline. |
+| **Verified BG** | `--status-success-bg`| `rgba(56, 147, 105, 0.12)` | `rgba(35, 119, 80, 0.08)` | Soft tinted container for verified elements. |
+| **Verified Border** | `--status-success-bd`| `rgba(56, 147, 105, 0.32)` | `rgba(35, 119, 80, 0.25)` | Subtle perimeter delimiter. |
+| **Stale / Warning** | `--status-warning` | `#aa7b2a` | `#8d6114` | Lockfile hash mismatches, age TTL drift, medium risk approvals. |
+| **Stale BG** | `--status-warning-bg`| `rgba(170, 123, 42, 0.12)` | `rgba(141, 97, 20, 0.08)` | Warning notification background. |
+| **Stale Border** | `--status-warning-bd`| `rgba(170, 123, 42, 0.32)` | `rgba(141, 97, 20, 0.25)` | Warning border perimeter. |
+| **Quarantine / Hazard**| `--status-danger` | `#d65b65` | `#c82a38` | Persisted-retrieval poisoning alerts, high-risk commands, failed filters. |
+| **Quarantine BG** | `--status-danger-bg` | `rgba(214, 91, 101, 0.12)` | `rgba(200, 42, 56, 0.08)` | High-visibility isolation background. |
+| **Quarantine Border**| `--status-danger-bd` | `rgba(214, 91, 101, 0.32)` | `rgba(200, 42, 56, 0.25)` | High-risk callout perimeter. |
+| **Primary Accent** | `--accent` / `--accent-fill` | `#f4f4f5` / `#ffffff` | `#18181b` | Active navigation tabs, primary monochrome badges, focus accents. |
 
 ---
 
@@ -139,13 +138,13 @@ Every interactive element specifies five distinct states:
 ### 6.2 Form Inputs & Dropdowns (`.input`)
 - **Default:** Solid background (`--bg-subtle`), `1px solid var(--border-subtle)`, text `--text-primary`.
 - **Hover:** Border shifts to `--border-strong`.
-- **Focus (`:focus-visible`):** Border shifts to `--accent-cyan`, subtle cyan ring `0 0 0 3px rgba(6, 182, 212, 0.15)`.
+- **Focus (`:focus-visible`):** Border shifts to `--border-focus` with subtle neutral focus ring (`--glow-beacon` / monochrome outline).
 - **Disabled:** Opacity `0.5`, background `--bg-canvas`.
 
 ### 6.3 Table Rows (`tr`)
 - **Default:** Transparent background with bottom border `--border-subtle`.
 - **Hover:** Background smoothly transitions to `--bg-card-hover`, row cursor changes to `pointer`.
-- **Focus (`:focus-within`):** Row border left highlighted with `--accent-cyan`.
+- **Focus (`:focus-within`):** Row border highlighted with `--border-focus`.
 
 ---
 

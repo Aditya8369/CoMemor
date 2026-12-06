@@ -8,7 +8,7 @@
 ### Where logs and UI go
 | Destination | Content | Format |
 |---|---|---|
-| **`stderr` (default CLI run)** | TTY startup banner or non-TTY single-line status (`CoMemor v1.1.3 ...`) | Human-readable terminal text |
+| **`stderr` (default CLI run)** | TTY startup banner + interactive slash-command REPL, or non-TTY single-line status (`CoMemor v1.1.3 ...`) | Human-readable terminal text |
 | **`stderr` (`--verbose` / `COMEMOR_VERBOSE=1`)** | Startup banner/summary + structured application logs + child dashboard logs + Node SQLite notice | Pino JSON lines + text |
 | **`.agent-memory/logs.jsonl`** | Always captures structured application logs regardless of `--verbose` (used by Dashboard Live Feed) | JSON lines |
 
@@ -74,7 +74,7 @@ When launched automatically by `npx comemor` (default on `127.0.0.1:4321`, or ne
 - Opens `.agent-memory/index.db` in **read-only mode** (`readOnly: true`).
 - Contains zero `child_process`, `exec`, or `spawn` imports (enforced by `tests/security/dashboard-isolation.test.ts`).
 - Binds strictly to `127.0.0.1` — never `0.0.0.0`.
-- Reuses an already-running dashboard serving the same `AGENT_MEMORY_DIR` via `.agent-memory/dashboard.json` + `GET /api/health`.
+- Reuses an already-running dashboard serving the same `AGENT_MEMORY_DIR` via `.agent-memory/dashboard.json`, `GET /api/health`, and entry JS asset MIME verification (skipping reuse if a stale pre-rebuild bridge fails to serve JavaScript modules).
 - Writes only to `.agent-memory/approvals-resolved.jsonl` for operator review decisions.
 
 ---

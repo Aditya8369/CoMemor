@@ -45,19 +45,20 @@ dashboard-bridge (`dashboard/bridge/dist/bundle.cjs`, strictly 127.0.0.1)
 4. **Retrieval Explainability:** Diagnostic inspection of FTS5 candidate matching factors, trust scores, and threshold boundaries.
 5. **Approval Queue:** Review of proposals logged by `verify_fix` (`dryRun: false`) with risk level, risk reasons, and operator Approve/Deny audit recording.
 6. **Security & Redaction Audit:** Redaction layer summary, heuristic poisoning detectors, and inspection of quarantined records.
-7. **Benchmark & Evaluation Results:** Comparison visualizations from `.agent-memory/benchmark-results.json`.
+7. **Benchmark & Evaluation Results:** Comparison visualizations from `.agent-memory/benchmarks-latest.json`.
 
 ---
 
 ## 4. Tech Stack & Bridge API
 
-- **Frontend:** React 19, React Router, Vite, Recharts, Lucide icons (`dashboard/frontend`).
-- **Bridge:** Fastify HTTP server on `127.0.0.1` (`4321` default, auto-fallback `--auto-port` when launched by CLI), opening `index.db` via built-in `node:sqlite` in `readOnly: true` mode:
+- **Frontend:** React 19, React Router, Vite, Recharts, TanStack Virtual, Lucide icons (`dashboard/frontend`).
+- **Bridge:** Fastify HTTP server on `127.0.0.1` (`4321` default, auto-fallback `--auto-port` when launched by CLI), opening `index.db` via built-in `node:sqlite` in `readOnly: true` mode, serving `dashboard/frontend/dist` dynamically (`wildcard: true`, `Cache-Control: no-store` on `index.html`, `404` on missing static assets):
   - `GET /api/health`
   - `GET /api/stats`
   - `GET /api/records` & `GET /api/records/:id`
-  - `GET /api/pending-approvals`
+  - `GET /api/pending-approvals` & `GET /api/approvals`
   - `POST /api/approvals/:id/decision`
-  - `GET /api/explain`
+  - `GET /api/security-audit`
+  - `GET /api/explainability`
   - `GET /api/events` (SSE)
-  - `GET /api/benchmark`
+  - `GET /api/benchmarks/latest`
