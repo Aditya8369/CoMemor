@@ -47,7 +47,7 @@ import { CommandPolicyEngine } from '../policy/commandPolicy.js';
 import { createMemoryLogger, type MemoryLogger } from './logger.js';
 import { JsonlStorage } from '../storage/jsonl.js';
 import { SqliteIndex } from '../storage/index.js';
-import { VerificationEventStore } from '../storage/verificationEvents.js';
+import { VerificationEventStore, computeSummary } from '../storage/verificationEvents.js';
 import { extractDiagnosticSignals } from './diagnostics.js';
 import { buildEnvironmentSnapshot } from './environment.js';
 import type { RetrievalExplanation } from '../types.js';
@@ -835,6 +835,25 @@ export class MemoryService {
    */
   getRecordById(id: string): MemoryRecord | null {
     return this.sqlite.findById(id);
+  }
+
+  /**
+   * Computes live event-store verification summaries for a batch of records in one file read.
+   */
+  getVerificationSummaries(
+    records: Pick<MemoryRecord, 'id' | 'repositoryId'>[],
+  ): Map<string, VerificationSummary> {
+    const out = new Map<string, VerificationSummary>();
+    if (records.length === 0) return out;
+    const allEvents = this.verificationEventStore.readAllSync();
+    if (allEvents.length === 0) return out;
+    for (const rec of records) {
+      const summary = computeSummary(allEvents, rec.id, rec.repositoryId || this.repositoryId);
+      if (summary) {
+        out.set(rec.id, summary);
+      }
+    }
+    return out;
   }
 
   /**

@@ -1,6 +1,6 @@
 # Threat Model — CoMemor
 
-**Version:** 1.1.2  
+**Version:** 1.1.3  
 **Date:** 2026-12-06  
 **Status:** Authoritative  
 **Methodology:** STRIDE-per-Element & OWASP Top 10 for LLM Applications (2025/2026)  

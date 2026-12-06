@@ -23,6 +23,7 @@ export interface StartupDisplayInfo {
   workspace: string;
   memoryDir: string;
   dashboard: DashboardDisplayState;
+  interactive?: boolean;
 }
 
 export function detectTerminalCapabilities(
@@ -72,23 +73,39 @@ export function detectTerminalCapabilities(
   };
 }
 
-interface Palette {
+export function detectTrueColorSupport(env: NodeJS.ProcessEnv = process.env): boolean {
+  const colorTerm = (env.COLORTERM ?? '').toLowerCase();
+  if (colorTerm === 'truecolor' || colorTerm === '24bit') {
+    return true;
+  }
+  return Boolean(
+    env.WT_SESSION ??
+    (env.TERM_PROGRAM === 'vscode' ||
+      env.TERM_PROGRAM === 'iTerm.app' ||
+      env.TERM_PROGRAM === 'WezTerm' ||
+      env.TERM_PROGRAM === 'Ghostty'),
+  );
+}
+
+export interface Palette {
   bold: (s: string) => string;
+  white: (s: string) => string;
   dim: (s: string) => string;
-  brand: (s: string) => string;
+  silver: (s: string) => string;
   green: (s: string) => string;
   yellow: (s: string) => string;
   red: (s: string) => string;
   cyan: (s: string) => string;
 }
 
-function createPalette(useColor: boolean): Palette {
+export function createPalette(useColor: boolean): Palette {
   if (!useColor) {
     const id = (s: string): string => s;
     return {
       bold: id,
+      white: id,
       dim: id,
-      brand: id,
+      silver: id,
       green: id,
       yellow: id,
       red: id,
@@ -101,9 +118,10 @@ function createPalette(useColor: boolean): Palette {
       `\x1b[${code}m${s}\x1b[0m`;
 
   return {
-    bold: wrap('1'),
+    bold: wrap('1;97'),
+    white: wrap('97'),
     dim: wrap('90'),
-    brand: wrap('1;36'),
+    silver: wrap('37'),
     green: wrap('32'),
     yellow: wrap('33'),
     red: wrap('31'),
@@ -113,39 +131,63 @@ function createPalette(useColor: boolean): Palette {
 
 /** CoMemor logo sourced from `src/cli/ascii-art.txt` (outer blank padding trimmed). */
 export const LOGO_ART: readonly string[] = [
-  '     █████████                          ████████                           ████████',
-  '  ██████████████                     ██████████████                     ██████████████',
-  ' ████████████████                   █████████████████                 █████████████████',
-  '██████████████████                 ███████████████████████       ███████████████████████',
-  '██████████████████                 █████████████████████████████████████████████████████',
-  '██████████████████                 █████████████████████████████████████████████████████',
-  ' ████████████████                   ██████████████████               ██████████████████',
-  '  ██████████████                     ██████████████                     ██████████████',
-  '    ███████████                        ██████████                         ██████████',
-  '     ████████                           ████████           █████',
-  '      ██████                             ██████         ███████████',
-  '       ████                               ████        ███████████████',
-  '       ████                               ████       █████████████████',
-  '       ████                               ████       █████████████████',
-  '       ████                               ████       █████████████████',
-  '       ████                               ████       █████████████████',
-  '       ████                               ████        ███████████████',
-  '      ██████                             ██████        █████████████',
-  '     ████████                           ████████          ███████',
-  '    ██████████                         ██████████                         █████████',
-  '  ██████████████                     ██████████████                     ██████████████',
-  ' ██████████████████                █████████████████                   ████████████████',
-  '███████████████████████       ███████████████████████                 ██████████████████',
-  '█████████████████████████████████████████████████████                 ██████████████████',
-  '█████████████████████████   █████████████████████████                 ██████████████████',
-  ' ██████████████████               ██████████████████                   ████████████████',
-  '  ██████████████                     ██████████████                     ██████████████',
-  '    ██████████                         ██████████                         ██████████',
+  '   ██████                  █████                  ██████',
+  ' ██████████              ██████████             ██████████',
+  '████████████            ██████████████      ███████████████',
+  '████████████            ███████████████████████████████████',
+  ' ██████████             ████████████           ███████████',
+  '  ████████                ███████                ████████',
+  '   █████                   █████        ███',
+  '    ███                     ███      █████████',
+  '     ██                     ███     ███████████',
+  '     ██                      █     ████████████',
+  '     ██                     ███     ███████████',
+  '    ███                     ███      █████████',
+  '    ████                   █████       █████',
+  '  ████████                ███████                 ███████',
+  ' ███████████            ███████████             ██████████',
+  '███████████████████████████████████            ████████████',
+  '████████████████   ████████████████            ████████████',
+  ' ██████████             ███████████             ██████████',
+  '  ███████                 ███████                 ███████',
 ];
 
-const LOGO_FULL_WIDTH = 88;
-const RULE_WIDTH = 54;
-const LABEL_WIDTH = 14;
+export const LOGO_FULL_WIDTH = 59;
+export const CLI_FRAME_WIDTH = 59;
+const LABEL_WIDTH = 15;
+
+/**
+ * Applies a subtle pure-monochrome white-to-silver gradient across the logo
+ * rows without introducing any color tint. Falls back to crisp 16-color white/silver
+ * on terminals without 24-bit color and plain text when `supportsColor=false`.
+ */
+export function styleLogoLine(
+  line: string,
+  rowIndex: number,
+  totalRows: number,
+  supportsColor: boolean,
+  trueColor: boolean,
+): string {
+  if (!supportsColor) {
+    return line;
+  }
+
+  const ratio = totalRows > 1 ? rowIndex / (totalRows - 1) : 0;
+  if (trueColor) {
+    // Pure white (255,255,255) smoothly tapering to crisp silver (178,178,178)
+    const shade = Math.round(255 - ratio * 77);
+    const s = String(shade);
+    return `\x1b[38;2;${s};${s};${s}m${line}\x1b[0m`;
+  }
+
+  if (ratio < 0.34) {
+    return `\x1b[1;97m${line}\x1b[0m`;
+  }
+  if (ratio < 0.72) {
+    return `\x1b[97m${line}\x1b[0m`;
+  }
+  return `\x1b[37m${line}\x1b[0m`;
+}
 
 function selectLogoLines(caps: TerminalCapabilities): string[] {
   const needsNarrowFit = caps.columns !== undefined && caps.columns < LOGO_FULL_WIDTH + 2;
@@ -162,6 +204,18 @@ function selectLogoLines(caps: TerminalCapabilities): string[] {
   return caps.supportsUnicode ? baseLines : baseLines.map((line) => line.replace(/█/g, '#'));
 }
 
+export function getFrameWidth(caps: TerminalCapabilities): number {
+  if (caps.columns !== undefined && caps.columns < CLI_FRAME_WIDTH + 4) {
+    return Math.max(36, caps.columns - 4);
+  }
+  return CLI_FRAME_WIDTH;
+}
+
+export function formatRule(caps: TerminalCapabilities, p: Palette): string {
+  const ch = caps.supportsUnicode ? '─' : '-';
+  return `  ${p.dim(ch.repeat(getFrameWidth(caps)))}`;
+}
+
 function formatRow(label: string, value: string, p: Palette): string {
   return `  ${p.dim(label.padEnd(LABEL_WIDTH))}${value}`;
 }
@@ -169,18 +223,27 @@ function formatRow(label: string, value: string, p: Palette): string {
 export function renderStartupBanner(
   info: StartupDisplayInfo,
   caps: TerminalCapabilities = detectTerminalCapabilities(),
+  env: NodeJS.ProcessEnv = process.env,
 ): string {
   const p = createPalette(caps.supportsColor);
+  const trueColor = caps.supportsColor && detectTrueColorSupport(env);
   const logoLines = selectLogoLines(caps);
+  const frameWidth = getFrameWidth(caps);
   const dot = caps.supportsUnicode ? '●' : '*';
   const offDot = caps.supportsUnicode ? '○' : 'o';
   const warnSym = caps.supportsUnicode ? '▲' : '!';
-  const rule = (caps.supportsUnicode ? '─' : '-').repeat(RULE_WIDTH);
+  const sepDot = caps.supportsUnicode ? '·' : '|';
+  const rule = formatRule(caps, p);
+
+  const titleLeft = 'CoMemor';
+  const versionRight = `v${info.version}`;
+  const headerGap = Math.max(2, frameWidth - titleLeft.length - versionRight.length);
+  const titleLine = `  ${p.bold(titleLeft)}${' '.repeat(headerGap)}${p.silver(versionRight)}`;
 
   let dashboardValue: string;
   if (info.dashboard.status === 'running') {
     const sharedTag = info.dashboard.reused ? ` ${p.dim('(shared)')}` : '';
-    dashboardValue = `${p.cyan(info.dashboard.url)}${sharedTag}`;
+    dashboardValue = `${p.white(info.dashboard.url)}${sharedTag}`;
   } else if (info.dashboard.status === 'disabled') {
     const reason = info.dashboard.reason ?? '--no-dashboard';
     dashboardValue = `${p.dim(offDot)} ${p.dim(`Disabled (${reason})`)}`;
@@ -188,24 +251,29 @@ export function renderStartupBanner(
     dashboardValue = `${p.yellow(warnSym)} ${p.yellow(`Unavailable (${info.dashboard.reason})`)}`;
   }
 
+  const styledLogo = logoLines.map(
+    (line, idx) => `  ${styleLogoLine(line, idx, logoLines.length, caps.supportsColor, trueColor)}`,
+  );
+
+  const footerHint =
+    info.interactive === false
+      ? `  ${p.dim('Press Ctrl+C to stop CoMemor')}`
+      : `  ${p.silver('Type')} ${p.bold('/help')} ${p.silver(`for commands (/log, /stats) ${sepDot} Ctrl+C to stop`)}`;
+
   const lines = [
     '',
-    ...logoLines.map((line) => `  ${p.brand(line)}`),
+    ...styledLogo,
     '',
-    `  ${p.bold('CoMemor')} ${p.dim(`v${info.version}`)}`,
+    titleLine,
     `  ${p.dim('Persistent engineering memory for AI coding agents')}`,
-    '',
-    `  ${p.dim(rule)}`,
-    '',
-    formatRow('MCP SERVER', `${p.green(dot)} Running`, p),
-    formatRow('WORKSPACE', info.workspace, p),
+    rule,
+    formatRow('MCP SERVER', `${p.green(dot)} Running  ${p.dim('(stdio JSON-RPC)')}`, p),
+    formatRow('WORKSPACE', p.white(info.workspace), p),
     formatRow('MEMORY', `${p.green(dot)} Connected`, p),
     formatRow('DASHBOARD', dashboardValue, p),
-    '',
-    `  ${p.dim(rule)}`,
-    `  Ready. Waiting for your AI coding agent.`,
-    '',
-    `  ${p.dim('Press Ctrl+C to stop CoMemor')}`,
+    rule,
+    `  ${p.white('Ready.')} ${p.dim('Waiting for your AI coding agent.')}`,
+    footerHint,
     '',
   ];
 

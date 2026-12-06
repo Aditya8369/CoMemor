@@ -12,6 +12,7 @@
 import './core/warningFilter.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -35,6 +36,7 @@ import {
   type DashboardDisplayState,
 } from './cli/ui.js';
 import { launchDashboard, type DashboardHandle } from './cli/dashboardLauncher.js';
+import { startInteractiveRepl, type InteractiveReplHandle } from './cli/commands.js';
 import {
   RECORD_FAILURE_SCHEMA,
   FIND_FIX_SCHEMA,
@@ -502,10 +504,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
 let isShuttingDown = false;
 let shutdownPromise: Promise<void> | null = null;
+let activeReplHandle: InteractiveReplHandle | null = null;
 
 export function shutdown(signal = 'SIGTERM'): Promise<void> {
   if (shutdownPromise) return shutdownPromise;
   isShuttingDown = true;
+
+  if (activeReplHandle) {
+    activeReplHandle.close();
+    activeReplHandle = null;
+  }
 
   shutdownPromise = (async () => {
     activeLogger?.info(
@@ -619,7 +627,8 @@ export async function startServer(argv: string[] = process.argv.slice(2)): Promi
     process.exit(1);
   }
 
-  const { logger: log } = ensureRuntime(config, { verbose: cli.verbose });
+  const startedAtMs = Date.now();
+  const { service: runtimeService, logger: log } = ensureRuntime(config, { verbose: cli.verbose });
 
   const onSignal = (signal: string): void => {
     void shutdown(signal)
@@ -654,7 +663,11 @@ export async function startServer(argv: string[] = process.argv.slice(2)): Promi
     });
   }
 
-  const transport = new StdioServerTransport();
+  const isInteractiveTty = process.stdin.isTTY && process.stderr.isTTY;
+  const mcpInputStream = isInteractiveTty ? new PassThrough() : null;
+  const transport = mcpInputStream
+    ? new StdioServerTransport(mcpInputStream, process.stdout)
+    : new StdioServerTransport();
   await server.connect(transport);
   log.info(
     { event: 'server_started', transport: 'stdio', version: APP_VERSION },
@@ -702,6 +715,7 @@ export async function startServer(argv: string[] = process.argv.slice(2)): Promi
     workspace: config.repositoryId,
     memoryDir: config.memoryDir,
     dashboard: dashboardDisplay,
+    interactive: isInteractiveTty,
   };
 
   const caps = detectTerminalCapabilities(process.stderr, process.env);
@@ -709,6 +723,26 @@ export async function startServer(argv: string[] = process.argv.slice(2)): Promi
     process.stderr.write(renderStartupBanner(displayInfo, caps));
   } else {
     process.stderr.write(renderNonTtySummary(displayInfo));
+  }
+
+  if (isInteractiveTty && mcpInputStream) {
+    activeReplHandle = startInteractiveRepl(
+      {
+        displayInfo,
+        service: runtimeService,
+        startedAtMs,
+        caps,
+      },
+      {
+        onExitRequest: () => {
+          mcpInputStream.end();
+          onSignal('CLI_EXIT');
+        },
+        onRawJsonLine: (line) => {
+          mcpInputStream.write(`${line}\n`);
+        },
+      },
+    );
   }
 }
 

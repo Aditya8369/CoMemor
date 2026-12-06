@@ -1,6 +1,6 @@
 # System Limitations & Threat Boundaries
 
-> **Document Status:** Current — v1.1.2  
+> **Document Status:** Current — v1.1.3  
 > **Audience:** Operators, Security Reviewers, Evaluators  
 
 > [!NOTE]

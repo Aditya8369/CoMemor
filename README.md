@@ -354,6 +354,17 @@ The `records.jsonl` file is designed to be safe to commit — secrets are stripp
 | `BRIDGE_PORT` | `4321` | Port override when invoking `npx comemor-dashboard` directly |
 | `NO_COLOR=1` / `COMEMOR_ASCII=1` | Auto-detected | Disable ANSI colors or render 7-bit ASCII terminal fallback |
 
+**Interactive terminal commands (when running `npx comemor` directly in a TTY):**
+- `/help` — Show interactive command reference
+- `/log [n]` — Summarize recent `.agent-memory/logs.jsonl` events (e.g. `/log 15` or `/log [15]`)
+- `/stats` — Display record, verification, quarantine, and pending-approval counts
+- `/records [n]` — List the latest stored failure-fix records (e.g. `/records 10` or `/records [10]`)
+- `/status` — Show live MCP server, memory store, and dashboard health
+- `/dashboard` — Show active Memory Console URL and reachability
+- `/clear` — Clear terminal and redraw the CoMemor banner
+- `/version` — Show CoMemor version and Node.js runtime info
+- `/quit` (or `/exit`) — Shut down CoMemor and any owned dashboard cleanly
+
 ---
 
 ## Local-first architecture and data handling

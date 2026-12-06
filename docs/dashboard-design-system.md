@@ -1,5 +1,5 @@
 # CoMemor — Memory Console Design System
-**Specification Version:** 1.1.2  
+**Specification Version:** 1.1.3  
 **Target Surface:** Memory Console (Observability & Audit Dashboard for `CoMemor`)  
 **Design Philosophy:** Monochrome precision console, calm engineering telemetry, explicit heuristic & trust boundaries.
 

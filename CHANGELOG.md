@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.3] - 2026-12-06
+
+### Added & Fixed
+- **Interactive CLI Application & REPL (`src/cli/commands.ts`):** Added an interactive `stderr`-bound slash-command REPL for TTY sessions (`/help`, `/log [n]`, `/stats`, `/records [n]`, `/status`, `/dashboard`, `/clear`, `/version`, `/quit`, tab completion, Ctrl+C shutdown) using `PassThrough` transport separation only in TTY mode so non-TTY MCP hosts preserve raw `StdioServerTransport` untouched.
+- **Monochrome Logo & Aligned Terminal UI (`src/cli/ui.ts`):** Synced the 19×59 `LOGO_ART` block emblem directly from `src/cli/ascii-art.txt` with a pure white-to-silver monochrome gradient (truecolor and 16-color fallbacks) and `59`-column aligned status frame.
+- **`/log` & `/records` Fixes:** Fixed `parsePositiveLimit` and compact/spaced bracket handling so `/log [2]`, `/log[2]`, `/records [5]`, and plain numeric arguments all work seamlessly; wired `MemoryService.getVerificationSummaries()` into `/records` so verification statuses match `/stats` and event-store data; fixed `poisoningFlag` legacy `undefined` checks; and added control-character stripping before terminal output.
+- **CI & Cross-Platform Lockfile Integrity:** Populated cross-platform `optionalDependencies` (`@esbuild/*`, `@rollup/rollup-*`, `@napi-rs/lzma-*`, `fsevents`) in `dashboard/frontend/package-lock.json` and isolated CI build/test steps across `.github/workflows/ci.yml`.
+
+---
+
 ## [1.1.2] - 2026-12-06
 
 ### Added & Changed

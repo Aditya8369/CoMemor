@@ -558,7 +558,7 @@ function DashboardShell(): ReactNode {
             </div>
             <div className="brand-meta">
               <span className="brand-title">Memory Console</span>
-              <span className="brand-subtitle mono">CoMemor &bull; v1.1.2</span>
+              <span className="brand-subtitle mono">CoMemor &bull; v1.1.3</span>
             </div>
           </div>
           <button

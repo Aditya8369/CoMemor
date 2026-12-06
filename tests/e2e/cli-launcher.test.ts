@@ -151,6 +151,20 @@ function extractUrlFromStderr(stderr: string): string | null {
   return match?.[1] ?? null;
 }
 
+async function waitForDashboardUrl(getStderr: () => string, timeoutMs = 20000): Promise<string> {
+  const result = await waitFor(() => {
+    const errText = getStderr();
+    if (/dashboard:\s*unavailable/i.test(errText)) {
+      return `ERROR:${errText.trim()}`;
+    }
+    return extractUrlFromStderr(errText);
+  }, timeoutMs);
+  if (result.startsWith('ERROR:')) {
+    throw new Error(`Dashboard failed to start:\n${result.slice(6)}`);
+  }
+  return result;
+}
+
 describe('CoMemor CLI & Dashboard Integration (E2E)', () => {
   let tmpDir: string;
   let memoryDir: string;
@@ -250,7 +264,7 @@ describe('CoMemor CLI & Dashboard Integration (E2E)', () => {
     expect(parsedTools.result?.tools?.some((t) => t.name === 'find_fix')).toBe(true);
 
     // 4. Wait for dashboard URL on stderr and verify it is reachable over HTTP on 127.0.0.1
-    const dashUrl = await waitFor(() => extractUrlFromStderr(proc.getStderr()), 20000);
+    const dashUrl = await waitForDashboardUrl(proc.getStderr, 20000);
     expect(dashUrl).toBe(`http://127.0.0.1:${String(port)}`);
 
     const health = await httpGet(`${dashUrl}/api/health`);
@@ -328,7 +342,7 @@ describe('CoMemor CLI & Dashboard Integration (E2E)', () => {
       });
       activeChildren.push(proc.child);
 
-      const dashUrl = await waitFor(() => extractUrlFromStderr(proc.getStderr()), 20000);
+      const dashUrl = await waitForDashboardUrl(proc.getStderr, 20000);
       expect(dashUrl).not.toBe(`http://127.0.0.1:${String(occupiedPort)}`);
       expect(dashUrl.startsWith('http://127.0.0.1:')).toBe(true);
 
@@ -356,7 +370,7 @@ describe('CoMemor CLI & Dashboard Integration (E2E)', () => {
     });
     activeChildren.push(proc1.child);
 
-    const url1 = await waitFor(() => extractUrlFromStderr(proc1.getStderr()), 20000);
+    const url1 = await waitForDashboardUrl(proc1.getStderr, 20000);
     const health1 = JSON.parse((await httpGet(`${url1}/api/health`)).body) as { pid: number };
 
     // Second client targeting the exact same workspace
@@ -366,7 +380,7 @@ describe('CoMemor CLI & Dashboard Integration (E2E)', () => {
     });
     activeChildren.push(proc2.child);
 
-    const url2 = await waitFor(() => extractUrlFromStderr(proc2.getStderr()), 20000);
+    const url2 = await waitForDashboardUrl(proc2.getStderr, 20000);
     expect(url2).toBe(url1);
     expect(proc2.getStderr()).toContain('(shared)');
 
