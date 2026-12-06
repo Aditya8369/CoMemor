@@ -9,6 +9,7 @@
  *    human decisions to .agent-memory/approvals-resolved.jsonl.
  */
 
+import './warningFilter.js';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
@@ -85,13 +86,16 @@ export function buildServer(customMemoryDir?: string) {
     logger: false, // Don't clutter console output
   });
 
+  const LOOPBACK_ORIGIN_RE = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
+
   fastify.register(cors, {
-    origin: [
-      'http://localhost:5173',
-      'http://127.0.0.1:5173',
-      'http://localhost:4321',
-      'http://127.0.0.1:4321',
-    ],
+    origin: (origin, cb) => {
+      if (!origin || LOOPBACK_ORIGIN_RE.test(origin)) {
+        cb(null, true);
+        return;
+      }
+      cb(null, false);
+    },
     methods: ['GET', 'POST', 'OPTIONS'],
   });
 
@@ -112,6 +116,19 @@ export function buildServer(customMemoryDir?: string) {
       return reply.sendFile('index.html');
     });
   }
+
+  // 0. Health / identity probe (used by CLI launcher and client verification)
+  fastify.get('/api/health', async () => {
+    const addr = fastify.server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : null;
+    return {
+      service: 'comemor-dashboard',
+      status: 'ok',
+      memoryDir,
+      pid: process.pid,
+      url: port ? `http://127.0.0.1:${String(port)}` : null,
+    };
+  });
 
   // 1. Overview stats
   fastify.get('/api/stats', async (request) => {
@@ -181,8 +198,7 @@ export function buildServer(customMemoryDir?: string) {
   fastify.post('/api/approvals/:id/decision', async (request, reply) => {
     const { id } = request.params as { id: string };
     const body = request.body as
-      | { decision?: 'approve' | 'deny'; operatorNotes?: string }
-      | undefined;
+      { decision?: 'approve' | 'deny'; operatorNotes?: string } | undefined;
 
     if (!body || !body.decision || (body.decision !== 'approve' && body.decision !== 'deny')) {
       return reply
@@ -320,7 +336,11 @@ export function buildServer(customMemoryDir?: string) {
     reply.raw.setHeader('Content-Type', 'text/event-stream');
     reply.raw.setHeader('Cache-Control', 'no-cache');
     reply.raw.setHeader('Connection', 'keep-alive');
-    reply.raw.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:4321');
+    const reqOrigin = request.headers.origin;
+    reply.raw.setHeader(
+      'Access-Control-Allow-Origin',
+      reqOrigin && LOOPBACK_ORIGIN_RE.test(reqOrigin) ? reqOrigin : 'http://127.0.0.1:4321',
+    );
     reply.raw.flushHeaders?.();
 
     // Send recent events first
@@ -364,18 +384,121 @@ export function buildServer(customMemoryDir?: string) {
   return { fastify, storage, tailer, memoryDir };
 }
 
+function parsePreferredPort(): number {
+  const portArgIdx = process.argv.indexOf('--port');
+  const rawArg = portArgIdx !== -1 ? process.argv[portArgIdx + 1] : undefined;
+  const raw = rawArg ?? process.env.BRIDGE_PORT ?? '4321';
+  const parsed = parseInt(raw, 10);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+    return 4321;
+  }
+  return parsed;
+}
+
+function isMainModule(): boolean {
+  const entryArg = process.argv[1];
+  if (!entryArg) return false;
+  try {
+    const resolvedArg = fs.realpathSync(path.resolve(entryArg));
+    const resolvedSelf = fs.realpathSync(path.resolve(fileURLToPath(import.meta.url)));
+    return process.platform === 'win32'
+      ? resolvedArg.toLowerCase() === resolvedSelf.toLowerCase()
+      : resolvedArg === resolvedSelf;
+  } catch {
+    return path.resolve(entryArg) === path.resolve(fileURLToPath(import.meta.url));
+  }
+}
+
+async function listenWithFallback(
+  fastify: ReturnType<typeof buildServer>['fastify'],
+  host: string,
+  preferredPort: number,
+  autoPort: boolean,
+): Promise<{ address: string; port: number }> {
+  const candidates: number[] = [preferredPort];
+  if (autoPort) {
+    for (let offset = 1; offset <= 20; offset++) {
+      const next = preferredPort + offset;
+      if (next <= 65535) candidates.push(next);
+    }
+    candidates.push(0); // Ephemeral fallback if entire range is occupied
+  }
+
+  let lastErr: unknown;
+  for (const candidatePort of candidates) {
+    try {
+      const address = await fastify.listen({ port: candidatePort, host });
+      const serverAddr = fastify.server.address();
+      const actualPort =
+        typeof serverAddr === 'object' && serverAddr ? serverAddr.port : candidatePort;
+      return { address, port: actualPort };
+    } catch (err: unknown) {
+      lastErr = err;
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'EADDRINUSE' && autoPort) {
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Failed to bind dashboard port');
+}
+
 // Start server when executed directly
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = parseInt(process.env.BRIDGE_PORT || '4321', 10);
+if (isMainModule()) {
+  const preferredPort = parsePreferredPort();
+  const autoPort = process.argv.includes('--auto-port');
   const host = '127.0.0.1'; // HARD CONSTRAINT: 127.0.0.1 only
 
-  const { fastify, memoryDir } = buildServer();
-  fastify.listen({ port, host }, (err, address) => {
-    if (err) {
+  const { fastify, storage, memoryDir } = buildServer();
+
+  let closing = false;
+  const closeBridge = async () => {
+    if (closing) return;
+    closing = true;
+    try {
+      await fastify.close();
+      storage.close();
+    } catch {
+      // ignore close errors during shutdown
+    }
+    process.exit(0);
+  };
+
+  process.once('SIGINT', () => {
+    void closeBridge();
+  });
+  process.once('SIGTERM', () => {
+    void closeBridge();
+  });
+  process.on('message', (msg: unknown) => {
+    if (msg && typeof msg === 'object' && (msg as { type?: string }).type === 'shutdown') {
+      void closeBridge();
+    }
+  });
+  if (process.env.COMEMOR_MANAGED_BY_CLI === '1') {
+    process.once('disconnect', () => {
+      void closeBridge();
+    });
+  }
+
+  void listenWithFallback(fastify, host, preferredPort, autoPort)
+    .then(({ address, port }) => {
+      const url = `http://127.0.0.1:${String(port)}`;
+      if (typeof process.send === 'function') {
+        process.send({ type: 'ready', url, port, memoryDir, pid: process.pid });
+      }
+      if (process.env.COMEMOR_MANAGED_BY_CLI !== '1' || process.env.COMEMOR_VERBOSE === '1') {
+        console.log(`[Dashboard Bridge] Connected to memory: ${memoryDir}`);
+        console.log(`[Dashboard Bridge] Running at ${address} (bound strictly to 127.0.0.1)`);
+      }
+    })
+    .catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (typeof process.send === 'function') {
+        process.send({ type: 'error', message: msg });
+      }
       console.error('Failed to start dashboard bridge:', err);
       process.exit(1);
-    }
-    console.log(`[Dashboard Bridge] Connected to memory: ${memoryDir}`);
-    console.log(`[Dashboard Bridge] Running at ${address} (bound strictly to 127.0.0.1)`);
-  });
+    });
 }

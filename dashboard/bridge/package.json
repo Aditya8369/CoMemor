@@ -1,6 +1,6 @@
 {
   "name": "agent-memory-dashboard-bridge",
-  "version": "1.0.0",
+  "version": "1.1.2",
   "description": "Read-only bridge between CoMemor data files and the dashboard frontend. Uses node:sqlite (built-in, no native build required).",
   "type": "module",
   "license": "GPL-3.0-only",
@@ -26,16 +26,16 @@
     "format:check": "prettier --check \"src/**/*.ts\""
   },
   "dependencies": {
-    "fastify": "5.4.0",
-    "@fastify/cors": "11.0.1",
-    "@fastify/static": "8.1.1"
+    "fastify": "5.12.8",
+    "@fastify/cors": "11.4.3",
+    "@fastify/static": "11.0.0"
   },
   "devDependencies": {
-    "@types/node": "22.15.21",
-    "@typescript-eslint/eslint-plugin": "8.35.0",
-    "@typescript-eslint/parser": "8.35.0",
+    "@types/node": "22.20.7",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
     "eslint": "9.29.0",
-    "prettier": "3.5.3",
+    "prettier": "3.10.2",
     "typescript": "5.8.3"
   }
 }

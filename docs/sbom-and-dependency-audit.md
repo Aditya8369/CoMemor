@@ -1,81 +1,68 @@
 # SBOM & Dependency Audit Note
 
-> **Document Status:** Released — Version 0.1.0  
-> **Auditor:** Senior Security & Supply-Chain Reviewer  
-> **Target MCP Specification:** 2026-07-28  
+> **Document Status:** Current — Version `1.1.2`  
+> **MCP Protocol Baseline:** `2024-11-05` / SDK `1.x` ([ADR-007](adr/ADR-007-mcp-spec-version.md))  
+> **Node.js Requirement:** `>= 22.5.0`
 
 ---
 
 ## 1. Executive Summary
 
-This document provides the complete Software Bill of Materials (SBOM), dependency vulnerability audit, and supply-chain risk assessment for the `CoMemor` ecosystem, comprising:
-1. **`CoMemor`** (MCP server daemon over stdio)
-2. **`agent-memory-dashboard-bridge`** (Read-only local bridge API on `127.0.0.1:3737`)
-3. **`agent-memory-dashboard-frontend`** (Static React/Vite dashboard client)
+This document tracks the Software Bill of Materials (SBOM), runtime dependency posture, and supply-chain boundaries for the `CoMemor` workspace packages:
+1. **`comemor` (`v1.1.2`)** — MCP server over stdio + unified CLI launcher
+2. **`agent-memory-dashboard-bridge` (`v1.1.2`)** — Read-only Fastify bridge on `127.0.0.1:4321` (bundled into `dashboard/bridge/dist/bundle.cjs`)
+3. **`agent-memory-dashboard-frontend` (`v1.1.2`)** — Pre-built React + Vite Memory Console (`dashboard/frontend/dist/`)
 
-All dependencies have been pinned to exact or minimum safe versions. A dedicated audit was conducted for disclosed vulnerabilities in MCP tooling, notably **CVE-2025-49596**.
-
----
-
-## 2. MCP Inspector Security Audit (CVE-2025-49596)
-
-### 2.1 Vulnerability Overview
-* **CVE Identifier:** CVE-2025-49596
-* **Severity:** Critical (CVSS 9.4)
-* **Vulnerability Type:** Missing Authentication for Critical Function (CWE-306) / DNS Rebinding RCE
-* **Affected Package:** `@modelcontextprotocol/inspector` versions `< 0.14.1`
-* **Vulnerability Description:**
-  In unpatched versions of `@modelcontextprotocol/inspector`, the local proxy process lacked authentication and CSRF/origin validation. An attacker executing malicious web content in a developer's browser could perform a DNS rebinding attack or cross-origin request to `localhost`, issuing arbitrary MCP commands to execute host processes over `stdio` with user privileges.
-
-### 2.2 Mitigation & Pinned Version
-* **Pinned Version:** `@modelcontextprotocol/inspector` **`0.14.1`** (in `package.json` devDependencies).
-* **Patch Verification:** Version 0.14.1 incorporates mandatory per-session bearer tokens, strict HTTP `Origin`/`Host` header validation, and binds exclusively to `127.0.0.1` rather than wildcard interfaces.
-* **Server-Side Isolation:** The `CoMemor` server itself only accepts input via `process.stdin` and enforces strict Zod schema validation on every tool call, rendering unauthenticated external injection impossible through stdio.
+Production dependency audits (`npm audit --omit=dev`) report **0 known vulnerabilities** across all three packages (`comemor`, `dashboard/bridge`, and `dashboard/frontend`).
 
 ---
 
-## 3. Dependency Inventory & Supply Chain Analysis
+## 2. Dependency Inventory
 
-### 3.1 Core Server (`CoMemor`)
+### 2.1 Core Server (`comemor` — `package.json`)
 
-| Package | Version | Type | License | Justification & Risk Review |
+| Package | Version | Type | License | Purpose & Security Review |
 | :--- | :--- | :--- | :--- | :--- |
-| `@modelcontextprotocol/sdk` | `1.17.0` | Production | MIT | Official MCP TypeScript SDK targeting 2026-07-28 spec. Implements JSON-RPC 2.0 stdio framing. |
-| `pino` | `9.7.0` | Production | MIT | Low-overhead structured JSON logging. Configured strictly with `destination: process.stderr` to prevent JSON-RPC stdout pollution. |
-| `uuid` | `11.1.0` | Production | MIT | Generates cryptographically secure RFC 4122 UUIDv4 identifiers for records and approvals. |
-| `zod` | `3.25.67` | Production | MIT | Runtime input validation. Ensures all incoming tool payloads strictly conform to input schemas before reaching memory logic. |
-| `node:sqlite` | Built-in | Node Core | Node.js | Native SQLite engine available in Node `>=22.5.0`. Zero C++ native build toolchain dependencies (no `node-gyp` supply-chain risk). |
+| `@modelcontextprotocol/sdk` | `1.32.2` | Production | MIT | Official MCP TypeScript SDK implementing stdio JSON-RPC 2.0 framing (`1.x` / `2024-11-05`). |
+| `pino` | `9.7.0` | Production | MIT | Structured JSON logging routed to `.agent-memory/logs.jsonl` (and `stderr` under `--verbose`). Never writes to `stdout`. |
+| `proper-lockfile` | `4.1.2` | Production | MIT | Cross-platform advisory file locking for JSONL writes and dashboard launch coordination. |
+| `uuid` | `11.1.1` | Production | MIT | Generates RFC 4122 UUIDv4 identifiers for records, events, and audit proposals. |
+| `zod` | `4.6.7` | Production | MIT | Strict schema and bounds enforcement for MCP tool inputs and persisted records. |
+| `node:sqlite` | Built-in | Node Core | Node.js | Native `DatabaseSync` FTS5 engine in Node `>= 22.5.0` (zero C++ `node-gyp` build toolchain risk). |
 
-### 3.2 Dashboard Bridge (`dashboard/bridge`)
+### 2.2 Dashboard Bridge (`dashboard/bridge/package.json`)
 
-| Package | Version | Type | License | Justification & Risk Review |
+| Package | Version | Type | License | Purpose & Security Review |
 | :--- | :--- | :--- | :--- | :--- |
-| `fastify` | `5.4.0` | Production | MIT | High-performance local HTTP server. Bound strictly to `127.0.0.1`. |
-| `@fastify/cors` | `11.0.1` | Production | MIT | Restricts Cross-Origin requests to the local Vite dashboard dev server origin. |
-| `@fastify/static` | `8.1.1` | Production | MIT | Serves built static dashboard assets without directory traversal. |
-| `node:sqlite` | Built-in | Node Core | Node.js | Opened in `readOnly: true` mode. Hard-rejects any SQL write attempts. |
+| `fastify` | `5.12.8` | Production | MIT | Local HTTP + SSE bridge bound strictly to `127.0.0.1`. |
+| `@fastify/cors` | `11.4.3` | Production | MIT | Restricts cross-origin requests strictly to loopback origins (`127.0.0.1` / `localhost`). |
+| `@fastify/static` | `11.0.0` | Production | MIT | Serves pre-built static frontend assets from `dashboard/frontend/dist`. |
+| `node:sqlite` | Built-in | Node Core | Node.js | Opened with `readOnly: true`; hard-rejects write SQL statements. |
 
-### 3.3 Dashboard Frontend (`dashboard/frontend`)
+### 2.3 Dashboard Frontend (`dashboard/frontend/package.json`)
 
-| Package | Version | Type | License | Justification & Risk Review |
+| Package | Version | Type | License | Purpose & Security Review |
 | :--- | :--- | :--- | :--- | :--- |
-| `react` / `react-dom` | `19.1.0` | Production | MIT | Modern UI rendering library. |
-| `recharts` | `2.15.3` | Production | MIT | Visualizes benchmark latency, Wilson confidence bounds, and match distributions. |
-| `tailwindcss` | `3.4.17` | Build | MIT | Utility-first CSS styling engine. |
-| `vite` | `^6.4.3` | Build | MIT | Fast frontend bundler and dev server. |
+| `react` / `react-dom` | `19.3.1` | Production | MIT | UI component runtime. |
+| `react-router-dom` | `7.18.7` | Production | MIT | Client-side view routing inside the console SPA. |
+| `@tanstack/react-virtual` | `3.14.32` | Production | MIT | Virtualized list rendering for large record/feed tables. |
+| `lucide-react` | `1.88.0` | Production | ISC | Monochrome UI icons. |
+| `recharts` | `2.15.3` | Production | MIT | Evaluation benchmark charts. |
+| `tailwindcss` | `3.4.17` | Build | MIT | Utility CSS styling. |
+| `vite` | `6.4.6` | Build | MIT | Production static bundle compiler. |
 
 ---
 
-## 4. Architectural Security Invariants
+## 3. Supply-Chain & Architectural Security Invariants
 
 1. **Stdio Protocol Channel Separation:**
    - ESLint rule `no-console: "error"` is enforced across `src/**/*.ts`.
-   - `process.stdout.write` is solely utilized by `@modelcontextprotocol/sdk` for JSON-RPC messages.
-   - All server diagnostics, error traces, and warnings are written to `process.stderr` or `.agent-memory/logs.jsonl`.
-2. **Dashboard Isolation:**
-   - The dashboard bridge has zero pipe or socket connection to the MCP server's stdio stream.
-   - The SQLite index is opened in read-only mode by the bridge; attempts to execute `INSERT`, `UPDATE`, or `DELETE` throw runtime SQLITE_READONLY errors.
-   - The only write capability granted to the bridge is appending human operator decisions to `.agent-memory/approvals-resolved.jsonl`.
-3. **No External Network Egress:**
-   - Neither the MCP server nor the bridge initiates outbound network connections.
-   - All state is strictly local to the repository's `.agent-memory` directory.
+   - `process.stdout.write` is reserved exclusively for `@modelcontextprotocol/sdk` JSON-RPC framing.
+   - `src/core/warningFilter.ts` suppresses only Node's `ExperimentalWarning: SQLite` notice unless `--verbose` is active.
+2. **Dashboard Process Isolation:**
+   - The bridge never shares `stdin`/`stdout` with the MCP server and contains zero `child_process`, `exec`, or `spawn` imports (`tests/security/dashboard-isolation.test.ts`).
+   - SQLite is opened in `readOnly: true` mode; the only write path is appending operator review decisions to `.agent-memory/approvals-resolved.jsonl`.
+3. **No Server-Side Command Execution:**
+   - `src/policy/commandPolicy.ts` performs static policy checks and risk analysis only (`tests/security/execution-boundary.test.ts`).
+4. **No Telemetry or External Egress:**
+   - Neither the MCP server nor the local dashboard bridge makes outbound network calls.

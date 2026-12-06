@@ -178,8 +178,7 @@ describe('record_verification_outcome — integration', () => {
     expect(match.verificationSummary).toBeNull();
     // Legacy field still 'unknown' (not modified by verify_fix)
     expect(match.verificationStatus).toBe('unknown');
-
-    void failure.id;
+    expect(failure.id).toBeTruthy();
   });
 
   it('records with only failed events do not count as successfulVerifications', async () => {

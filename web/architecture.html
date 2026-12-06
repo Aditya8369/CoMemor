@@ -39,7 +39,7 @@
   <link rel="apple-touch-icon" href="assets/comemor-logo.png">
 
   <!-- Fonts & Stylesheet -->
-  <script src="assets/head.js?v=1.1.0"></script>
+  <script src="assets/head.js?v=1.1.2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style"
@@ -51,8 +51,8 @@
     <link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
   </noscript>
-  <link rel="preload" as="style" href="assets/site.css?v=1.1.0">
-  <link rel="stylesheet" href="assets/site.css?v=1.1.0">
+  <link rel="preload" as="style" href="assets/site.css?v=1.1.2">
+  <link rel="stylesheet" href="assets/site.css?v=1.1.2">
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json">
@@ -130,7 +130,7 @@
       <a class="brand" href="./" aria-label="CoMemor home">
         <span class="logo"><img src="assets/comemor-logo.webp" alt="CoMemor logo" width="32" height="32"
             fetchpriority="high"></span>
-        CoMemor <span class="ver">v1.1.0</span>
+        CoMemor <span class="ver">v1.1.2</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="./#capabilities">Capabilities</a>
@@ -333,9 +333,9 @@
           <h2 id="bridge">5. Memory Console Architecture (dashboard-bridge)</h2>
           <p>The CoMemor dashboard is designed as an isolated, read-only observability console:</p>
           <ul>
-            <li><strong>Separate Process:</strong> Started via <code>npx comemor-dashboard</code>, the bridge runs as a
-              standalone Fastify server on <code>127.0.0.1:4321</code>. It never shares memory, stdio, or process space
-              with the MCP server.</li>
+            <li><strong>Separate Process:</strong> Auto-launched by <code>npx comemor</code> (or started standalone via
+              <code>npx comemor-dashboard</code>), the bridge runs in an isolated process on <code>127.0.0.1:4321</code>
+              (auto-fallback if occupied). It never shares memory, stdio, or process space with the MCP server.</li>
             <li><strong>Read-Only Mode:</strong> Opens SQLite and JSONL files in read-only mode, guaranteeing that
               viewing or auditing records can never mutate stored memory.</li>
             <li><strong>Live Streaming:</strong> Uses Server-Sent Events (SSE) at <code>/api/events</code> to stream
@@ -411,7 +411,7 @@
     </div>
   </footer>
 
-  <script defer src="assets/docs.js?v=1.1.0"></script>
+  <script defer src="assets/docs.js?v=1.1.2"></script>
 </body>
 
 </html>

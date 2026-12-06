@@ -773,7 +773,7 @@ export class MemoryService {
       eventId,
       status: 'recorded',
       summary: finalSummary,
-      message: `Verification outcome ${String(input.outcome)} recorded for record ${input.recordId}.`,
+      message: `Verification outcome ${input.outcome} recorded for record ${input.recordId}.`,
     };
   }
 
@@ -817,6 +817,7 @@ export class MemoryService {
     return {
       totalRecords: stats.total,
       exactFingerprints: stats.exactFingerprints,
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
       verifiedFixesCount: successfulVerificationsCount, // deprecated alias
       successfulVerificationsCount,
       failedVerificationsCount,

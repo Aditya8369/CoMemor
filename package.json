@@ -1,6 +1,6 @@
 {
   "name": "comemor",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "CoMemor — repository-scoped AI agent memory MCP server. Records errors and fixes, redacts secrets, and surfaces relevant context to your AI coding tools.",
   "keywords": [
     "mcp",
@@ -80,19 +80,18 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/inspector": "0.14.1",
-    "@types/node": "22.15.21",
+    "@types/node": "22.20.7",
     "@types/proper-lockfile": "4.1.4",
     "@types/uuid": "10.0.0",
-    "@typescript-eslint/eslint-plugin": "8.35.0",
-    "@typescript-eslint/parser": "8.35.0",
-    "@vitest/coverage-v8": "3.2.4",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "@vitest/coverage-v8": "3.2.7",
     "eslint": "9.29.0",
-    "eslint-config-prettier": "10.1.5",
-    "eslint-plugin-prettier": "5.4.1",
-    "prettier": "3.5.3",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-prettier": "5.5.7",
+    "prettier": "3.10.2",
     "typescript": "5.8.3",
-    "vitest": "3.2.4"
+    "vitest": "3.2.7"
   },
   "engines": {
     "node": ">=22.5.0"

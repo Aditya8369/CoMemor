@@ -1,7 +1,7 @@
 # Threat Model — CoMemor
 
-**Version:** 1.0  
-**Date:** 2026-09-10  
+**Version:** 1.1.2  
+**Date:** 2026-12-06  
 **Status:** Authoritative  
 **Methodology:** STRIDE-per-Element & OWASP Top 10 for LLM Applications (2025/2026)  
 
@@ -14,7 +14,7 @@
   - MCP Server process running via `stdio` (JSON-RPC).
   - Memory persistence directory `.agent-memory/` (`records.jsonl`, `index.db`, `logs.jsonl`, `approvals-*.jsonl`).
   - Redaction, normalization, fingerprinting, and retrieval scoring engines.
-  - Dashboard Bridge & Web Console (`localhost:4321`, separate Node process).
+  - Dashboard Bridge & Web Console (`127.0.0.1:4321` default, auto-fallback on loopback, separate Node process).
 - **Outside Boundary:**
   - MCP Host (Cursor, Claude Desktop, VS Code extension).
   - External Git repository and remotes.

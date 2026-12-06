@@ -275,9 +275,8 @@ describe('CommandPolicyEngine — stale lockfile detection', () => {
   it('checkRecordStaleness flags stale record when lockfile changed', async () => {
     const tmpDir = makeTmpDir();
     try {
-      const { checkRecordStaleness, getLockfileHashes } = await import(
-        '../../src/core/staleness.js'
-      );
+      const { checkRecordStaleness, getLockfileHashes } =
+        await import('../../src/core/staleness.js');
 
       // Create an initial lockfile
       fs.writeFileSync(path.join(tmpDir, 'package-lock.json'), '{"lockfileVersion":3}', 'utf8');

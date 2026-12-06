@@ -92,8 +92,7 @@ export class SqliteIndex {
   private _getMeta(key: string): string | undefined {
     try {
       const row = this.db.prepare('SELECT value FROM index_metadata WHERE key = ?').get(key) as
-        | { value: string }
-        | undefined;
+        { value: string } | undefined;
       return row?.value;
     } catch {
       return undefined;
@@ -315,8 +314,7 @@ export class SqliteIndex {
     }
 
     const countRow = this.db.prepare('SELECT COUNT(*) as count FROM records').get() as
-      | { count: number }
-      | undefined;
+      { count: number } | undefined;
     const sqliteCount = countRow?.count ?? 0;
 
     if (sqliteCount !== canonicalRecords.length) {
@@ -406,8 +404,7 @@ export class SqliteIndex {
 
   findById(id: string): MemoryRecord | null {
     const row = this.db.prepare('SELECT data FROM records WHERE id = ?').get(id) as
-      | { data: string }
-      | undefined;
+      { data: string } | undefined;
     return row ? (JSON.parse(row.data) as MemoryRecord) : null;
   }
 

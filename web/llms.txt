@@ -1,13 +1,13 @@
 # CoMemor
 
-> Persistent, local-first engineering memory MCP server (v1.1.0) for AI coding agents. Fix an error once; retrieve the verified resolution deterministically on every future session.
+> Persistent, local-first engineering memory MCP server (v1.1.2) for AI coding agents. Fix an error once; retrieve the verified resolution deterministically on every future session.
 
 CoMemor runs locally over stdio JSON-RPC (Node.js >= 22.5.0 using built-in `node:sqlite`), requires zero external APIs or cloud telemetry, and enforces a strict non-executing MCP policy contract (`executedByServer: false`).
 
 ## Quickstart
 
-- Install & run via npm: `npx comemor`
-- Launch local Memory Console: `npx comemor-dashboard` (binds strictly to `127.0.0.1:4321`)
+- Install & run via npm: `npx comemor` (auto-launches Memory Console at `http://127.0.0.1:4321`; pass `--no-dashboard` to disable)
+- Launch standalone Memory Console: `npx comemor-dashboard` (binds strictly to `127.0.0.1:4321`)
 - License: `GPL-3.0-only`
 
 ## MCP Tools
@@ -15,6 +15,7 @@ CoMemor runs locally over stdio JSON-RPC (Node.js >= 22.5.0 using built-in `node
 - `find_fix`: Exact SHA-256 fingerprint match + SQLite FTS5 lexical retrieval with explicit matching signals (`RetrievalExplanation`) and Wilson confidence scores.
 - `record_failure`: Persists failure + resolution pairs to `.agent-memory/records.jsonl` after regex + Shannon entropy secret redaction and heuristic poisoning checks.
 - `verify_fix`: Static command policy assessment (allowlisted binaries, workspace containment, shell metacharacter blocking, context-aware `riskReasons`). Never executes commands.
+- `record_verification_outcome`: Records caller-asserted pass/fail evidence to `.agent-memory/verification-events.jsonl` with a 5-minute idempotency window.
 - `list_memory_stats`: Returns aggregate counts for stored records, quarantined items, pending approvals, and reconciliation status.
 
 ## Documentation & Guides

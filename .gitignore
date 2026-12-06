@@ -6,7 +6,7 @@
 
 # Keep the JSONL source of truth and README but NOT secrets or logs
 .agent-memory/logs.jsonl
-.agent-memory/pending-approvals.jsonl
+.agent-memory/approvals-pending.jsonl
 .agent-memory/approvals-resolved.jsonl
 
 # Node

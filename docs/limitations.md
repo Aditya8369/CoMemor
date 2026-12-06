@@ -1,6 +1,6 @@
 # System Limitations & Threat Boundaries
 
-> **Document Status:** Current — updated for v1.1 development (Phases 1–4 complete)  
+> **Document Status:** Current — v1.1.2  
 > **Audience:** Operators, Security Reviewers, Evaluators  
 
 > [!NOTE]
@@ -15,7 +15,7 @@ The following limitations identified during the Phase 0 audit have been remediat
 
 | Finding | Remediation |
 |---------|------------|
-| **F-01** Wilson scores populated without real outcome events | Verification events now stored in `verification-events.jsonl`; Wilson scores require actual `record_outcome` calls |
+| **F-01** Wilson scores populated without real outcome events | Verification events now stored in `verification-events.jsonl`; Wilson scores require actual `record_verification_outcome` calls |
 | **F-02** Long logs swamp retrieval signal | `extractDiagnosticSignals()` extracts error codes, stack frames, and tokens before FTS5 query construction |
 | **F-03** JSONL corruption undetected | Corrupt lines preserved as `{corruptedLineHash, raw}`; recovery is logged and observable |
 | **F-04** Risk level labels without explanation | `assessRisk()` returns concrete `riskReasons` per command; generic labels removed |
@@ -83,11 +83,11 @@ Phase 5 introduced a multi-layered persisted-retrieval poisoning defense system.
 1. **Downstream LLM Cognitive Vulnerability (Indirect Prompt Injection):**
    Even when an untrusted record is visibly wrapped in `<untrusted_historical_memory>` tags and given a low confidence score, a host LLM with weak system prompt adherence may still choose to heed the instructions embedded within. True immunity requires the LLM itself to respect data/instruction boundary separation.
 2. **Subtle & Semantic Logic Bombs:**
-   If an adversary introduces a fix command that is syntactically benign and contains no imperative trigger words (e.g., changing a timeout from 5000ms to 1ms to induce denial of service, or introducing an off-by-one error), regex and heuristic detectors will not flag it. Verification via automated test execution (`verify_fix`) is required to detect subtle regressions.
+   If an adversary introduces a fix command that is syntactically benign and contains no imperative trigger words (e.g., changing a timeout from 5000ms to 1ms to induce denial of service, or introducing an off-by-one error), regex and heuristic detectors will not flag it. Independent host-side review and test execution (reported back via `record_verification_outcome`) are required to detect subtle regressions.
 3. **Compromised Git Commit Provenance:**
    The system awards higher provenance trust ($1.0\times$) to records linked to verified git commits. If an attacker possesses commit access to the target repository and pushes malicious records directly to git, the provenance weighting will treat the record as trusted. Repository branch protections and signed commits (`git commit -S`) are required to secure git-backed provenance.
-4. **Post-Retrieval Command Execution without Policy:**
-   If a host agent ignores the `verify_fix` dry-run safeguards and directly passes `fixCommands` to a raw shell without human operator approval (`approvals-resolved.jsonl`), arbitrary command execution can occur. The agent host MUST respect the Command Policy.
+4. **Post-Retrieval Command Execution by Host:**
+   CoMemor itself never executes commands; `verify_fix` returns a static policy proposal only. If a host agent skips `verify_fix` or operator confirmation and directly runs `fixCommands` in a raw shell, arbitrary host-level execution can occur. The consuming IDE/agent MUST enforce host-level confirmation before executing any suggested command.
 
 ---
 

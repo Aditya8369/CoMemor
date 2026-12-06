@@ -18,16 +18,7 @@ import { createHash } from 'node:crypto';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type PackageManager =
-  | 'npm'
-  | 'pnpm'
-  | 'yarn'
-  | 'bun'
-  | 'cargo'
-  | 'go'
-  | 'poetry'
-  | 'pip'
-  | 'unknown'
-  | 'ambiguous';
+  'npm' | 'pnpm' | 'yarn' | 'bun' | 'cargo' | 'go' | 'poetry' | 'pip' | 'unknown' | 'ambiguous';
 
 export interface EnvironmentSnapshot {
   /** Schema version for this snapshot. Bump on incompatible changes. */

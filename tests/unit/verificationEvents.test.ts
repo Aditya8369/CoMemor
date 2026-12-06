@@ -180,10 +180,10 @@ describe('VerificationEventStore — unit', () => {
     // Both good events should be readable; malformed is skipped
     let stderrOutput = '';
     const origWrite = process.stderr.write.bind(process.stderr);
-    process.stderr.write = ((chunk: string | Uint8Array): boolean => {
+    process.stderr.write = (chunk: string | Uint8Array): boolean => {
       stderrOutput += String(chunk);
       return true;
-    }) as typeof process.stderr.write;
+    };
 
     try {
       const events = store.readAllSync();

@@ -1,7 +1,7 @@
-# Agent Memory MCP — Dashboard Design System & Token Specification
-**Specification Version:** 1.0.0  
-**Target Surface:** Memory Console (Observability & Safety Dashboard for `CoMemor`)  
-**Design Philosophy:** Rigorous Engineering, Precision Telemetry, Defensible Safety, Zero Generic Clutter.
+# CoMemor — Memory Console Design System
+**Specification Version:** 1.1.2  
+**Target Surface:** Memory Console (Observability & Audit Dashboard for `CoMemor`)  
+**Design Philosophy:** Monochrome precision console, calm engineering telemetry, explicit heuristic & trust boundaries.
 
 ---
 
@@ -58,7 +58,7 @@ The color system is engineered specifically around safety, integrity, and trust.
 
 | Semantic Role | Token | Dark Mode | Light Mode | System Meaning & Rationale |
 | :--- | :--- | :--- | :--- | :--- |
-| **Verified / Safe** | `--status-success` | `#10b981` | `#059669` | Verified fixes (human or sandboxed), passing Wilson confidence bounds, healthy SSE pipeline. |
+| **Verified / Safe** | `--status-success` | `#389369` | `#059669` | Caller-verified or operator-reviewed fixes, passing Wilson confidence bounds, healthy SSE pipeline. |
 | **Verified BG** | `--status-success-bg`| `rgba(16, 185, 129, 0.12)` | `rgba(5, 150, 105, 0.10)` | Soft tinted container for verified elements. |
 | **Verified Border** | `--status-success-bd`| `rgba(16, 185, 129, 0.35)` | `rgba(5, 150, 105, 0.30)` | Subtle perimeter delimiter. |
 | **Stale / Warning** | `--status-warning` | `#f59e0b` | `#d97706` | Lockfile hash mismatches, age TTL drift, medium risk approvals. |
@@ -155,6 +155,6 @@ Every interactive element specifies five distinct states:
 2. **Live Activity Feed:** High-throughput streaming. Color-coded tool event badges (`record_failure`, `find_fix`, `verify_fix`, `quarantine_alert`), clear event timestamps, pause auto-scroll control, and non-distracting arrival animations.
 3. **Record Browser & Detail:** Data-dense table with scannable IDs, Wilson confidence bars, and status pills. The Detail view renders the `supersedes` chain as an **actual multi-node visual timeline** with directional connectors and lockfile diff context.
 4. **Retrieval Explainability:** Primary safety demonstration screen. Legible mini-data visualizations: Score vs. Acceptance Threshold bars with vertical threshold indicator lines, exact/fuzzy badges, and multi-factor penalty chips.
-5. **Approval Queue:** Safety control surface. Serious, unambiguous risk-level indicators (`HIGH`, `MEDIUM`, `LOW`), readable dry-run execution plan viewer, and operator audit notes input.
-6. **Security & Redaction Audit:** "Nothing is hidden" transparency. Deterministic regex pattern cards (100% recall), Shannon entropy gauge ($H > 4.5$), and full 7-layer heuristic detection matrix.
+5. **Approval Queue:** Audit control surface with clear risk-level indicators (`HIGH`, `MEDIUM`, `LOW`), concrete `riskReasons`, readable proposed command viewer, and operator audit notes input (audit-only; CoMemor never executes commands).
+6. **Security & Redaction Audit:** Layered redaction transparency (regex patterns + Shannon entropy $H \ge 4.5$), heuristic detection matrix, and quarantined record review.
 7. **Benchmark & Evaluation Results:** Scientific dissertation quality. Restrained, harmonious comparison bars for baselines (B0 through B3), latency SLA performance tables (< 20ms target), and safety ablation cards.

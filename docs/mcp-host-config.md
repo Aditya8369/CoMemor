@@ -1,96 +1,109 @@
-﻿# MCP Host Configuration
+# MCP Host Configuration
 
-> **Compatibility notice**: These examples reflect the MCP specification as of `2026-07-28` and **CoMemor v0.1.0**.
-> Configuration formats change across MCP host releases. Verify against your host documentation. These examples have **not** been end-to-end tested against a live host — manual testing required before claiming compatibility.
+> **Applies to:** CoMemor `v1.1.2`  
+> **MCP Protocol Baseline:** `2024-11-05` / SDK `1.x` (`@modelcontextprotocol/sdk@1.32.2`, see [ADR-007](adr/ADR-007-mcp-spec-version.md))  
+> **Node.js Requirement:** `>= 22.5.0`
 
 ---
 
-## Claude Desktop (`~/.config/claude/claude_desktop_config.json`)
+## Quick Config (`npx comemor`)
+
+All major MCP hosts invoke CoMemor via stdio. When launched without `--no-dashboard`, `npx comemor` automatically starts both the MCP server and the local Memory Console (`http://127.0.0.1:4321`, falling back to another free loopback port if `4321` is occupied, or reusing an existing dashboard for the same workspace).
+
+### Antigravity (`~/.gemini/antigravity/mcp.json`)
 
 ```json
 {
   "mcpServers": {
-    "agent-memory": {
-      "command": "node",
-      "args": ["/absolute/path/to/CoMemor/dist/server.js"],
-      "env": {
-        "AGENT_MEMORY_DIR": "/absolute/path/to/project/.agent-memory",
-        "AGENT_MEMORY_REPO": "my-project"
-      }
+    "comemor": {
+      "command": "npx",
+      "args": ["comemor"],
+      "cwd": "${workspaceFolder}"
     }
   }
 }
 ```
 
-- `args[0]` must point to compiled `dist/server.js` (run `npm run build` first).
-- `AGENT_MEMORY_DIR` must be absolute — do not rely on relative paths.
-- Claude Desktop may not inherit your shell PATH; use absolute binary paths.
-
----
-
-## Cursor (`~/.cursor/mcp.json`)
+### Cursor (`.cursor/mcp.json`)
 
 ```json
 {
   "mcpServers": {
-    "agent-memory": {
-      "command": "node",
-      "args": ["/absolute/path/to/CoMemor/dist/server.js"],
-      "env": {
-        "AGENT_MEMORY_DIR": "${workspaceFolder}/.agent-memory",
-        "AGENT_MEMORY_REPO": "${workspaceFolderBasename}"
-      }
+    "comemor": {
+      "command": "npx",
+      "args": ["comemor"],
+      "cwd": "."
     }
   }
 }
 ```
 
-`${workspaceFolder}` substitution depends on your Cursor version — fall back to absolute paths if unsupported.
-
----
-
-## Windsurf / VS Code with MCP extension (`.vscode/mcp.json`)
+### VS Code / Copilot (`.vscode/mcp.json`)
 
 ```json
 {
   "servers": {
-    "agent-memory": {
+    "comemor": {
       "type": "stdio",
-      "command": "node",
-      "args": ["${workspaceFolder}/dist/server.js"],
-      "env": {
-        "AGENT_MEMORY_DIR": "${workspaceFolder}/.agent-memory",
-        "AGENT_MEMORY_REPO": "my-project"
-      }
+      "command": "npx",
+      "args": ["comemor"]
     }
   }
 }
 ```
 
+### Claude Desktop
+
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "comemor": {
+      "command": "npx",
+      "args": ["comemor"],
+      "cwd": "/absolute/path/to/your/project"
+    }
+  }
+}
+```
+
+### Source Checkout Entrypoint
+
+When running from a built local repository checkout (`npm run build:all`), point `"command"` to `"node"` and `"args"` to `["/absolute/path/to/CoMemor/dist/server.js"]`, optionally setting `"env"` (`AGENT_MEMORY_DIR`, `AGENT_MEMORY_REPO`). Pass `"--no-dashboard"` in `"args"` if running in a headless/CI host where the dashboard is not needed.
+
 ---
 
-## Environment Variables
+## CLI Options & Environment Variables
 
-| Variable | Default | Description |
+| Option / Variable | Default | Description |
 |---|---|---|
-| `AGENT_MEMORY_DIR` | `<cwd>/.agent-memory` | Absolute path to the memory store directory |
-| `AGENT_MEMORY_REPO` | `basename(cwd)` | Repository ID scoped to all stored records |
+| `--no-dashboard` / `COMEMOR_NO_DASHBOARD=1` | Enabled | Disable automatic dashboard bridge launch |
+| `-p, --port <port>` / `COMEMOR_DASHBOARD_PORT` | `4321` | Preferred dashboard port (falls back if occupied) |
+| `--dir <path>` / `AGENT_MEMORY_DIR` | `<cwd>/.agent-memory` | Path to the memory store directory |
+| `--repo <name>` / `AGENT_MEMORY_REPO` | Git repo / `basename(cwd)` | Repository scope identifier |
+| `-v, --verbose` / `COMEMOR_VERBOSE=1` | Off | Stream Pino JSON logs and SQLite notice to `stderr` |
+| `-V, --version` / `-h, --help` | — | Print version or CLI help to `stderr` and exit |
 
 ---
 
-## Exposed Capabilities
+## Exposed MCP Capabilities
 
 | Type | Name / URI | Description |
 |---|---|---|
-| Tool | `record_failure` | Store a failure + fix |
-| Tool | `find_fix` | Retrieve matching past fixes |
-| Tool | `verify_fix` | Dry-run or approved execution |
-| Tool | `list_memory_stats` | Aggregate statistics (matches dashboard Overview) |
-| Prompt | `agent_memory_safe_workflow` | 8-step safe repair workflow |
-| Resource | `memory://records/{id}` | Read any stored record as JSON |
+| Tool | `record_failure` | Store a redacted failure + fix pair in `records.jsonl` |
+| Tool | `find_fix` | Retrieve matching past fixes inside `<untrusted_historical_memory>` envelopes |
+| Tool | `verify_fix` | Validate a proposed command against static safety policy (never executes commands) |
+| Tool | `record_verification_outcome` | Record caller-asserted `passed`/`failed` outcome for Wilson confidence scoring |
+| Tool | `list_memory_stats` | Aggregate repository memory, quarantine, approval, and reconciliation metrics |
+| Prompt | `agent_memory_safe_workflow` | 8-step safe retrieval and remediation workflow |
+| Resource | `memory://records/{id}` | Read any stored record by ID as JSON |
 
 ---
 
-## stdout/stderr Invariant
+## stdout / stderr Invariant
 
-The MCP server **never** writes non-JSON-RPC data to stdout. All logs go to stderr and `$AGENT_MEMORY_DIR/logs.jsonl`. If a host surfaces the MCP server stderr as a log panel, structured JSON log lines are expected and correct.
+The MCP server **never** writes banners, logs, or Node warnings to `stdout` — `stdout` carries JSON-RPC 2.0 framing only.
+- Interactive terminals (`stderr.isTTY`) render the compact status banner on `stderr`.
+- Non-TTY MCP hosts receive a single concise readiness line on `stderr`, with structured Pino logs written to `.agent-memory/logs.jsonl` (and streamed to `stderr` when `--verbose` is passed).

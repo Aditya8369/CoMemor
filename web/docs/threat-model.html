@@ -17,7 +17,7 @@
   <meta property="og:site_name" content="CoMemor">
   <meta property="og:title" content="CoMemor Security &amp; Threat Model — Local MCP Safety Boundaries">
   <meta property="og:description"
-    content="Detailed threat model, trust boundaries, secret redaction guarantees, and non-executing MCP contract for CoMemor v1.1.0.">
+    content="Detailed threat model, trust boundaries, secret redaction guarantees, and non-executing MCP contract for CoMemor v1.1.2.">
   <meta property="og:url" content="https://comemor.tech/docs/threat-model.html">
   <meta property="og:image" content="https://comemor.tech/assets/og-image.png">
 
@@ -30,7 +30,7 @@
   <link rel="icon" type="image/png" href="../assets/comemor-logo.png">
   <link rel="apple-touch-icon" href="../assets/comemor-logo.png">
 
-  <script src="../assets/head.js?v=1.1.0"></script>
+  <script src="../assets/head.js?v=1.1.2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style"
@@ -42,15 +42,15 @@
     <link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
   </noscript>
-  <link rel="preload" as="style" href="../assets/site.css?v=1.1.0">
-  <link rel="stylesheet" href="../assets/site.css?v=1.1.0">
+  <link rel="preload" as="style" href="../assets/site.css?v=1.1.2">
+  <link rel="stylesheet" href="../assets/site.css?v=1.1.2">
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "CoMemor Security & Threat Model — Local MCP Safety Boundaries",
-    "description": "Security guarantees, trust boundaries, and known limitations of CoMemor v1.1.0.",
+    "description": "Security guarantees, trust boundaries, and known limitations of CoMemor v1.1.2.",
     "url": "https://comemor.tech/docs/threat-model.html",
     "datePublished": "2026-11-26",
     "dateModified": "2026-11-26",
@@ -81,7 +81,7 @@
     <div class="wrap">
       <a class="brand" href="../" aria-label="CoMemor home">
         <span class="logo"><img src="../assets/comemor-logo.webp" alt="CoMemor logo" width="32" height="32" fetchpriority="high"></span>
-        CoMemor <span class="ver">v1.1.0</span>
+        CoMemor <span class="ver">v1.1.2</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="../#capabilities">Capabilities</a>
@@ -123,7 +123,7 @@
         </nav>
         <span class="eyebrow" style="margin-top:12px;display:inline-block"><i style="background:var(--red)"></i>Security Specification</span>
         <h1>CoMemor Security &amp; Threat Model</h1>
-        <p class="lead">Transparent documentation of CoMemor v1.1.0 trust boundaries, non-executing command policy, secret redaction layers, and explicit heuristic limits.</p>
+        <p class="lead">Transparent documentation of CoMemor v1.1.2 trust boundaries, non-executing command policy, secret redaction layers, and explicit heuristic limits.</p>
       </div>
     </section>
 
@@ -158,7 +158,7 @@
           </ul>
 
           <h2 id="verification">4. Honest Verification &amp; Confidence Scoring</h2>
-          <p>Wilson lower-bound scores in v1.1.0 are derived strictly from deduplicated outcome events stored in <code>.agent-memory/verification-events.jsonl</code> (5-minute idempotency window per record). Outcomes are visibly labelled <code>host_reported</code> or <code>human_reported</code> rather than claiming independent execution proof.</p>
+          <p>Wilson lower-bound scores in v1.1.x are derived strictly from deduplicated outcome events stored in <code>.agent-memory/verification-events.jsonl</code> (5-minute idempotency window per record). Outcomes are visibly labelled <code>host_reported</code> or <code>human_reported</code> rather than claiming independent execution proof.</p>
 
           <div style="margin-top:48px;padding-top:24px;border-top:1px solid var(--hair);display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px">
             <a href="../architecture.html" class="btn btn-line">← Architecture Deep Dive</a>
@@ -221,7 +221,7 @@
     </div>
   </footer>
 
-  <script defer src="../assets/docs.js?v=1.1.0"></script>
+  <script defer src="../assets/docs.js?v=1.1.2"></script>
 </body>
 
 </html>

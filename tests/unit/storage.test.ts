@@ -109,10 +109,10 @@ describe('Storage and Indexing', () => {
 
     let stderrOutput = '';
     const origStderrWrite = process.stderr.write;
-    process.stderr.write = ((chunk: string | Uint8Array) => {
+    process.stderr.write = (chunk: string | Uint8Array) => {
       stderrOutput += String(chunk);
       return true;
-    }) as typeof process.stderr.write;
+    };
 
     try {
       const records = await jsonl.readAll();

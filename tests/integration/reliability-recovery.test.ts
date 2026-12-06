@@ -79,10 +79,10 @@ describe('Storage Reliability & Deterministic Recovery', () => {
     // Intercept stderr to verify structured warning
     const stderrMessages: string[] = [];
     const origStderrWrite = process.stderr.write;
-    process.stderr.write = ((chunk: string | Uint8Array) => {
+    process.stderr.write = (chunk: string | Uint8Array) => {
       stderrMessages.push(String(chunk));
       return true;
-    }) as typeof process.stderr.write;
+    };
 
     try {
       const jsonl = new JsonlStorage(jsonlPath);

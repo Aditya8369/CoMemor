@@ -94,10 +94,10 @@ describe('Dashboard Process Isolation & Security Invariants', () => {
     let interceptedStdout = '';
     // Save original write reference; use arrow to avoid 'this' binding issues
     const originalStdoutWrite = process.stdout.write;
-    process.stdout.write = ((chunk: string | Uint8Array) => {
+    process.stdout.write = (chunk: string | Uint8Array) => {
       interceptedStdout += String(chunk);
       return true;
-    }) as typeof process.stdout.write;
+    };
 
     try {
       const storage = new BridgeStorage(memoryDir);

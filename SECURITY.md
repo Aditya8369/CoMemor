@@ -6,8 +6,9 @@ We provide security updates and patches for the following versions:
 
 | Version | Supported | Notes |
 | :--- | :---: | :--- |
-| **1.0.x** | ✅ | Current active production release. |
-| **< 1.0.0** | ❌ | Development and preview milestones (upgrade to 1.0.x). |
+| **1.1.x** | ✅ | Current active release series. |
+| **1.0.x** | ⚠️ | Previous release series (upgrade to 1.1.x). |
+| **< 1.0.0** | ❌ | Development and preview milestones (upgrade to 1.1.x). |
 
 ---
 
@@ -16,7 +17,7 @@ We provide security updates and patches for the following versions:
 If you believe you have discovered a security vulnerability in `CoMemor`, please do **not** open a public issue. Disclose responsibly through one of the following channels:
 
 * **GitHub Security Advisory:** Submit a private vulnerability report via the [Security Advisories](https://github.com/PrasannaSaiS/CoMemor/security/advisories) tab.
-* **Direct Email:** Email the maintainer team at `security@agent-memory.dev` with details, proof-of-concept steps, and environment information.
+* **Direct Email:** Contact the maintainer at `prasannas1104@gmail.com` with details, proof-of-concept steps, and environment information.
 
 ### Response SLA & Timeline Commitments
 * **Initial Acknowledgment:** Within **48 hours** of report receipt.
@@ -32,8 +33,8 @@ For full technical definitions of security invariants, consult [System Limitatio
 
 ### In-Scope Vulnerabilities
 1. **Stdout Channel Invariant Violations:** Any behavior where unhandled errors, diagnostic logs, or third-party libraries write to `stdout`, corrupting the MCP JSON-RPC protocol framing.
-2. **Command Policy Sandbox Escapes:** Bypassing `CommandPolicyEngine` allowlists, escaping workspace path containment, or unauthorized command execution via `verify_fix`.
-3. **Approval Resolution Forgery:** Manipulating `.agent-memory/approvals-resolved.jsonl` or exploiting ID mismatches to execute unapproved live commands.
+2. **Command Policy Bypass:** Bypassing `CommandPolicyEngine` binary allowlists, shell metacharacter guards, or workspace path containment checks during `verify_fix` assessment.
+3. **Approval Audit Integrity:** Forging or corrupting `.agent-memory/approvals-resolved.jsonl` or breaking binding validation between approval entries and commands. Note: CoMemor never executes commands — `verify_fix` returns a structured proposal only.
 4. **Dashboard Process Isolation Failures:** Any scenario where the read-only dashboard bridge executes commands, mutates SQLite records directly, or binds to external network interfaces (bridge must strictly bind to `127.0.0.1`).
 5. **Secret Redaction Flaws in Standard Credentials:** Failure to redact standard API tokens (AWS, GitHub, OpenAI, Anthropic, private keys, URI credentials) matching supported regex specifications.
 

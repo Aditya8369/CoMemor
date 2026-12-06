@@ -7,11 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] — v1.1 Remediation (Phases 1–4)
+## [1.1.2] - 2026-12-06
 
-> **Branch:** `feature/phase4-command-policy-env` and predecessors.
-> These changes are implemented and tested but not yet merged to `main` or released.
-> Do not change historical results in this file or bump the package version until a release is approved.
+### Added & Changed
+- **Unified `npx comemor` CLI & Auto-Launched Dashboard:** Running `npx comemor` starts both the MCP stdio server and the bundled Memory Console (`dashboard/bridge/dist/bundle.cjs`) strictly on `127.0.0.1` (`4321` default with automatic port-conflict fallback and same-workspace reuse via `.agent-memory/dashboard.json`).
+- **Terminal Identity & CLI Options:** Added custom block-art startup banner (`src/cli/ui.ts`, sourced from `src/cli/ascii-art.txt`) on TTY terminals, concise single-line `stderr` status for non-TTY MCP hosts, and flags `--no-dashboard`, `-p/--port`, `--dir`, `--repo`, `-v/--verbose`, `-V/--version`, and `-h/--help`.
+- **Clean Stderr Startup:** Suppressed redundant `ExperimentalWarning: SQLite` and raw JSON debug spam during default runs while preserving `--verbose` diagnostics and `.agent-memory/logs.jsonl`.
+- **Security & Dependency Updates:** Upgraded `fastify` (`5.12.8`), `@fastify/static` (`11.0.0`), `@fastify/cors` (`11.4.3`), and `react-router-dom` (`7.18.7`), resolved `cross-spawn` advisory in lockfiles, and removed unused `@modelcontextprotocol/inspector` and `playwright` dev dependencies.
+- **Dashboard & Documentation Hygiene:** Updated dashboard UI header version, corrected `record_verification_outcome` naming across docs, removed empty Phase 1 scaffold files and duplicate/scratch documentation, and synchronized site/docs copy.
+
+---
+
+## [1.1.1] - 2026-11-26
+
+### Fixed
+- **Verification Confidence & Dashboard Provenance:** Connected `find_fix` trust scoring and metadata to event-store verification summaries, aligned provenance fields in the Memory Console, and added `tests/integration/waitlist.test.ts`.
+- **Website & Waitlist Routes:** Added Cloudflare Worker asset/waitlist route handling (`firstName`, `lastName`, `/waitlist`, `/team-cloud`), security headers, SEO pages, and `llms.txt`.
+
+---
+
+## [Unreleased] — v1.1 Remediation (Phases 1–4 Baseline)
+
+> Historical note preserving the v1.1 Phases 1–4 implementation summary (subsequently shipped in the `1.1.x` release line).
 
 ### Phase 4 — Context-Aware Risk Semantics & Environment Snapshots (F-04, F-05, X-02)
 - **Context-Aware Command Risk Assessment:** `CommandPolicyEngine.assessRisk()` now returns concrete `riskReasons` for each command. `npx`/`bunx` → `high` (remote package download); `npm install`/`pnpm add`/`yarn add` → `medium` (lifecycle scripts); `npm run`/`pnpm run`/`yarn run` → `medium` (project scripts); `python <script.py>` → `medium` (arbitrary script); `go run` → `medium` (compiles and executes); `cargo build/check/run/test` → `medium` (build scripts + proc macros). All other allowlisted commands default to `low` with an explicit review note.
@@ -33,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tests:** 10 new tests across storage-integrity and reliability-recovery suites.
 
 ### Phase 1 — Verification Event Model & Honest Wilson Confidence (F-01, C-01)
-- **Verification Event Store:** New `verification-events.jsonl` append-only event log. Each `record_outcome` call appends a `{recordId, outcome, source, method, timestamp}` event. Duplicate attempts within a 5-minute window on the same record are rejected with an idempotency key.
+- **Verification Event Store:** New `verification-events.jsonl` append-only event log. Each `record_verification_outcome` call appends a `{recordId, outcome, source, method, timestamp}` event. Duplicate attempts within a 5-minute window on the same record are rejected with an idempotency key.
 - **Honest Wilson Score:** `calculateWilsonLowerBound()` now reads deduplicated events from `verification-events.jsonl` rather than the deprecated `verificationCount`/`successCount` fields in `records.jsonl`. Wilson scores are only populated when actual outcome events exist.
 - **Source Labelling:** Outcomes are labelled `host_reported` or `human_reported`; never claimed as independently authenticated.
 - **Tests:** 32+ unit and integration tests for event model, deduplication, Wilson math, and idempotency.
@@ -96,7 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added MCP prompt `agent_memory_safe_workflow` outlining the safe 8-step repair workflow.
 - Added `memory://records/{id}` MCP resource template and recent resource enumeration.
 - Aligned `list_memory_stats` tool output with the Memory Console overview contract.
-- Published operator user guide and MCP host integration manuals (`docs/operations/user-guide.md`).
+- Published operator user guide and MCP host integration manuals (`docs/user-guide.md`, `docs/mcp-host-config.md`).
 
 ---
 

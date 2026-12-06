@@ -4,7 +4,7 @@
  * NEVER writes to stdout (preserves MCP stdio JSON-RPC protocol framing).
  */
 
-import { pino, type DestinationStream } from 'pino';
+import { pino, type StreamEntry, type LevelWithSilent } from 'pino';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -13,6 +13,8 @@ export const DEFAULT_MAX_LOG_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 export interface LoggerOptions {
   logFilePath?: string;
   level?: string;
+  /** Optional independent log level for stderr (e.g. 'silent' for clean CLI UI, 'debug' for --verbose). */
+  stderrLevel?: string;
   maxLogSizeBytes?: number;
 }
 
@@ -42,12 +44,15 @@ export function rotateLogFileIfNeeded(
 }
 
 export function createMemoryLogger(options: LoggerOptions = {}) {
-  const level = options.level ?? process.env.LOG_LEVEL ?? 'info';
+  const level = (options.level ?? process.env.LOG_LEVEL ?? 'info') as LevelWithSilent;
+  const stderrLevel = (options.stderrLevel ?? level) as LevelWithSilent;
 
-  const streams: DestinationStream[] = [
-    // Destination 1: stderr
-    process.stderr,
-  ];
+  const streams: StreamEntry<LevelWithSilent>[] = [];
+
+  // Destination 1: stderr (omitted when stderrLevel === 'silent')
+  if (stderrLevel !== 'silent') {
+    streams.push({ stream: process.stderr, level: stderrLevel });
+  }
 
   // Destination 2: log file (.agent-memory/logs.jsonl)
   if (options.logFilePath) {
@@ -62,10 +67,10 @@ export function createMemoryLogger(options: LoggerOptions = {}) {
       sync: true,
       mkdir: true,
     });
-    streams.push(dest);
+    streams.push({ stream: dest, level });
   }
 
-  return pino(
+  return pino<string>(
     {
       level,
       timestamp: pino.stdTimeFunctions.isoTime,

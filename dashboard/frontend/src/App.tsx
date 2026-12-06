@@ -20,13 +20,7 @@ import { BenchmarkScreen } from './components/BenchmarkScreen.js';
 
 /* ── Navigation model: grouped so the sidebar reads as a workflow ── */
 type ScreenKey =
-  | 'overview'
-  | 'feed'
-  | 'records'
-  | 'explain'
-  | 'approvals'
-  | 'security'
-  | 'benchmarks';
+  'overview' | 'feed' | 'records' | 'explain' | 'approvals' | 'security' | 'benchmarks';
 
 interface ScreenDef {
   key: ScreenKey;
@@ -564,7 +558,7 @@ function DashboardShell(): ReactNode {
             </div>
             <div className="brand-meta">
               <span className="brand-title">Memory Console</span>
-              <span className="brand-subtitle mono">CoMemor &bull; v0.1.0</span>
+              <span className="brand-subtitle mono">CoMemor &bull; v1.1.2</span>
             </div>
           </div>
           <button

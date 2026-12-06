@@ -1,91 +1,73 @@
 # Migration Guide
 
-> **Document Status:** Released — Version 0.1.0  
-> **Target Schema Version:** 1  
-> **Target MCP Specification:** 2026-07-28  
+> **Applies to:** CoMemor `v1.1.2`  
+> **Target Record Schema Version:** `1`  
+> **MCP Protocol Baseline:** `2024-11-05` / SDK `1.x` (`@modelcontextprotocol/sdk@1.32.2`)
 
 ---
 
-## 1. Overview of Changes in Version 0.1.0
+## 1. Upgrading to v1.1.2 (from v1.0.x or v1.1.0 / v1.1.1)
 
-Version 0.1.0 transitions `CoMemor` to a hardened, production-grade memory ecosystem with:
-- **Strict Protocol Compliance:** Full adherence to MCP specification version `2026-07-28`.
-- **Dual Storage Architecture:** Append-only `records.jsonl` as immutable source of truth paired with a fast, disposable `node:sqlite` index.
-- **Sanitization Envelope & Poisoning Defenses:** Automated homoglyph neutralization, delimiter sanitization, and heuristic quarantine flags.
-- **Human-in-the-Loop Command Execution Policy:** Mandatory approval queue (`approvals-pending.jsonl` and `approvals-resolved.jsonl`) with dry-run verification defaults.
-- **Multi-Screen Observability Dashboard:** Read-only `dashboard-bridge` process and Vite/React `dashboard-frontend`.
+No breaking schema migration is required for `.agent-memory/records.jsonl` (`schemaVersion: 1`). Notable behavioral improvements in the `1.1.x` series:
 
----
+1. **Unified CLI & Auto-Launched Dashboard:** Running `npx comemor` starts both the MCP stdio server and the bundled Memory Console (`http://127.0.0.1:4321`) automatically. Pass `--no-dashboard` (or set `COMEMOR_NO_DASHBOARD=1`) if running in headless CI.
+2. **Verification Event Store (`verification-events.jsonl`):** Verification outcomes and Wilson lower-bound confidence are now computed exclusively from deduplicated events recorded via `record_verification_outcome`. Old placeholder dry-run counts do not inflate confidence scores.
+3. **Environment Snapshots:** Package manager inference derives from command binary, `package.json` `packageManager`, or lockfiles, falling back to `'unknown'` rather than assuming `'npm'`.
+4. **Non-Executing `verify_fix` Contract:** CoMemor never executes remediation commands in-process (`executedByServer: false`); operator decisions in `approvals-resolved.jsonl` are audit records only.
 
-## 2. Upgrading Data Files to Schema Version 1
+Update `.gitignore` in target repositories to also ignore the dashboard coordinator files:
 
-Every record written by `CoMemor` includes `schemaVersion: 1`.
-
-### 2.1 Backward Compatibility Invariant
-If you have legacy JSONL files created during earlier experimental iterations:
-1. `CoMemor` automatically treats missing `schemaVersion` fields as version 1 defaults where fields are backward compatible.
-2. If custom fields exist, they are preserved in the raw JSON payload in SQLite's `data` column without schema violation.
-
-### 2.2 Rebuilding the SQLite Index
-The SQLite index (`.agent-memory/index.db`) is strictly a read accelerator and rebuildable cache. To rebuild the index at any time:
-
-1. Stop the MCP server and dashboard bridge:
-   ```bash
-   # Ensure no active processes are holding index.db
-   ```
-2. Remove the existing index file:
-   ```bash
-   rm .agent-memory/index.db
-   # On Windows PowerShell:
-   Remove-Item .agent-memory/index.db -Force
-   ```
-3. Restart `CoMemor`. On startup, `MemoryService` detects the missing `index.db`, re-creates the schema tables (`records`, `meta`), and automatically re-indexes every valid record from `.agent-memory/records.jsonl`.
+```gitignore
+.agent-memory/index.db*
+.agent-memory/logs.jsonl
+.agent-memory/approvals-pending.jsonl
+.agent-memory/approvals-resolved.jsonl
+.agent-memory/dashboard.json
+.agent-memory/.dashboard-launch.lockfile
+```
 
 ---
 
-## 3. Handling Corrupted JSONL Lines
+## 2. Rebuilding the Disposable SQLite Index
 
-If a previous process terminated mid-write (e.g. system power cutoff), `records.jsonl` might contain a truncated trailing line:
+`.agent-memory/index.db` is strictly a derived full-text search cache (FTS5). Your canonical history lives in `.agent-memory/records.jsonl` and `.agent-memory/verification-events.jsonl`.
 
-1. On startup or when querying, `JsonlStorage.readAll()` parses each line individually inside a `try/catch` block.
-2. Any malformed line is logged to `stderr` with event `jsonl_corrupted_line` (including file name, line number, and a preview of the corrupted line).
-3. The server safely skips the corrupted line and loads all remaining valid records into the SQLite index.
-4. To clean up the corrupted line permanently:
-   - Open `.agent-memory/records.jsonl` in an editor.
-   - Inspect the line indicated by the `jsonl_corrupted_line` log entry.
-   - Remove or fix the truncated JSON record.
-   - Delete `.agent-memory/index.db` to trigger an index rebuild.
+To rebuild from scratch:
+```bash
+# 1. Ensure CoMemor and dashboard processes are stopped
+rm .agent-memory/index.db*
+# On Windows PowerShell:
+Remove-Item .agent-memory/index.db* -Force
+
+# 2. Restart CoMemor (re-creates tables and re-indexes JSONL automatically)
+npx comemor
+```
 
 ---
 
-## 4. MCP Host Configuration Migration
+## 3. Host Configuration Updates
 
-Host configurations must target MCP version `2026-07-28`.
+Update older manual `node .../dist/server.js` IDE configurations to `npx comemor` where practical (see [MCP Host Configuration](../mcp-host-config.md)):
 
-### Claude Desktop / Gemini CLI Config
-Replace any legacy server launch arguments with:
 ```json
 {
   "mcpServers": {
-    "agent-memory": {
-      "command": "node",
-      "args": ["<PATH_TO_REPO>/dist/server.js"],
-      "env": {
-        "AGENT_MEMORY_DIR": "<PATH_TO_WORKSPACE>/.agent-memory",
-        "AGENT_MEMORY_REPO": "my-repository"
-      }
+    "comemor": {
+      "command": "npx",
+      "args": ["comemor"],
+      "cwd": "${workspaceFolder}"
     }
   }
 }
 ```
 
-Verify that `@modelcontextprotocol/inspector` is updated to `>= 0.14.1` to ensure protection against **CVE-2025-49596**.
+Ensure Node.js **`>= 22.5.0`** is active in the environment used by your MCP host (required for built-in `node:sqlite`).
 
 ---
 
-## 5. Normalizer Version Upgrades
+## 4. Normalizer Version Upgrades
 
-Normalizer rules are versioned (`CURRENT_NORMALIZER_VERSION = 1`). When normalizer logic is updated in future releases:
-- The `records` SQLite table records `normalizer_version` per entry.
-- Fingerprints are generated as `sha256(normalized_output)`.
-- When updating normalizer rules, run a migration script to re-normalize historical outputs from `rawOutputRedacted` and update their fingerprints in `records.jsonl`.
+Normalizer rules are versioned (`CURRENT_NORMALIZER_VERSION = 1`).
+- The `records` SQLite table stores `normalizer_version` per entry.
+- Fingerprints use `sha256(normalizerVersion + "\0" + commandFamily + "\0" + normalizedOutput)`.
+- Future normalizer bumps preserve existing v1 records while re-indexing cleanly without silent fingerprint collisions.

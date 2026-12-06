@@ -38,3 +38,7 @@ The Dashboard and Bridge are implemented as a completely separate Node.js proces
 - **Positive:** Zero risk of dashboard HTTP server output leaking into the MCP stdio channel.
 - **Positive:** Principle of least privilege: the dashboard UI is an observer and reviewer, not an execution engine.
 - **Negative:** Human approvals require file-based polling or file-watching between the two processes.
+
+## Addendum — Auto-Launched Managed Lifecycle (2026-12-06, v1.1.2)
+
+Starting in `v1.1.2`, running `npx comemor` automatically spawns the bundled `dashboard/bridge` child process on `127.0.0.1` (`4321` default, falling back on port conflict and reusing an existing dashboard for the same workspace via `.agent-memory/dashboard.json`, opt-out via `--no-dashboard`). The hard architectural boundary remains unchanged: the bridge stays an independent OS process (`shell: false`, zero shared `stdin`/`stdout`, read-only SQLite handle, audit-only `approvals-resolved.jsonl` writes).

@@ -1,7 +1,7 @@
 # Developer & Agent Integration Guide
 
-> **Ecosystem:** `CoMemor`  
-> **Target MCP Specification:** `2026-07-28`  
+> **Ecosystem:** `CoMemor` (`v1.1.2`)  
+> **MCP Protocol Baseline:** `2024-11-05` / SDK `1.x` ([ADR-007](adr/ADR-007-mcp-spec-version.md))  
 > **Audience:** Software Engineers, Tech Leads, AI Agents, and Platform Engineers  
 
 ---
@@ -31,29 +31,29 @@ A common question is: *"Does this run in parallel as a local background HTTP/net
 │ Host IDE / Agent Process (Antigravity, Cursor, Claude Code, VS Code)    │
 │                                                                         │
 │   Spawns child process via stdin/stdout:                                │
-│     `node /path/to/CoMemor/dist/server.js`                     │
+│     `npx comemor`  (or `node /path/to/CoMemor/dist/server.js`)          │
 │                                                                         │
 │   Communicates over stdio using JSON-RPC 2.0                            │
 └────────────────────────────────────┬────────────────────────────────────┘
-                                     │ JSON-RPC over stdio (zero network ports)
+                                     │ JSON-RPC over stdio (zero MCP ports)
                                      ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ CoMemor Server Subprocess (Target: MCP 2026-07-28)             │
+│ CoMemor Server Subprocess (SDK 1.x / MCP 2024-11-05 baseline)           │
 │                                                                         │
 │   • Evaluates inputs with strict Zod schemas                            │
 │   • Sanitizes secrets synchronously (Entropy + Regex)                   │
 │   • Neutralizes prompt injection & Cyrillic homoglyphs                  │
 │   • Reads & appends to .agent-memory/records.jsonl (Git source-of-truth)│
 │   • Queries fast ephemeral cache in .agent-memory/index.db (node:sqlite)│
-└─────────────────────────────────────────────────────────────────────────┘
-                                     │ File system reads
+└────────────────────────────────────┬────────────────────────────────────┘
+                                     │ Auto-launched separate process
                                      ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ Optional Dashboard (Human Observability Companion)                      │
+│ Memory Console Dashboard (Human Observability Companion)                │
 │                                                                         │
-│   • dashboard-bridge: Local Fastify process on 127.0.0.1:4321           │
-│   • dashboard-frontend: React/Vite UI on 127.0.0.1:5173                 │
-│   • Read-only access to SQLite & logs; human approval queue             │
+│   • dashboard/bridge (bundled): Fastify on 127.0.0.1:4321 (auto-port)   │
+│   • Pre-built React UI served directly at http://127.0.0.1:4321         │
+│   • Read-only access to SQLite & logs; operator approval audit log      │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -75,16 +75,21 @@ The **Memory Console Dashboard** is completely decoupled from the MCP server. It
 
 To enable your project to use `CoMemor`, follow these steps:
 
-### Step 3.1: Build or Install `CoMemor`
+### Step 3.1: Install or Build `CoMemor`
 
-Clone or build the server on your system (or publish/install it to your local node environment):
+Recommended (no build step required):
+```bash
+npx comemor
+```
+
+Or build from source:
 ```bash
 git clone https://github.com/PrasannaSaiS/CoMemor.git
 cd CoMemor
 npm install
-npm run build
+npm run build:all
 ```
-The compiled server entrypoint is located at `dist/server.js`.
+The compiled server entrypoint is located at `dist/server.js` (`build:all` also compiles `dashboard/bridge/dist/bundle.cjs` and `dashboard/frontend/dist`).
 
 ### Step 3.2: Initialize the Target Project Repository
 
@@ -109,6 +114,8 @@ Configure `.gitignore` in your target repository so that only the immutable sour
 .agent-memory/logs.jsonl
 .agent-memory/approvals-pending.jsonl
 .agent-memory/approvals-resolved.jsonl
+.agent-memory/dashboard.json
+.agent-memory/.dashboard-launch.lockfile
 ```
 *(Notice: `.agent-memory/records.jsonl` is explicitly **committed to git** so your entire team shares memory across machines and branches!)*
 
@@ -116,20 +123,17 @@ Configure `.gitignore` in your target repository so that only the immutable sour
 
 ## 4. Configuring Your AI Agent / IDE Host
 
-Every major agent host uses a configuration file to declare its MCP servers. Point the host to your compiled `dist/server.js` and specify the workspace directory.
+Every major agent host uses a configuration file to declare its MCP servers. Use `npx comemor` (recommended) or point Node directly to a local checkout's `dist/server.js`.
 
 ### Configuration for Google Antigravity
-Add to your project's `.agents/mcp_config.json` (or global `~/.gemini/antigravity-ide/mcp_config.json`):
+Add to `~/.gemini/antigravity/mcp.json`:
 ```json
 {
   "mcpServers": {
-    "agent-memory": {
-      "command": "node",
-      "args": ["c:/Users/prasa/Projects/CoMemor/CoMemor/dist/server.js"],
-      "env": {
-        "AGENT_MEMORY_DIR": "${workspaceFolder}/.agent-memory",
-        "AGENT_MEMORY_REPO": "${workspaceFolderBasename}"
-      }
+    "comemor": {
+      "command": "npx",
+      "args": ["comemor"],
+      "cwd": "${workspaceFolder}"
     }
   }
 }
@@ -140,13 +144,10 @@ Add to `~/.cursor/mcp.json` or `.cursor/mcp.json`:
 ```json
 {
   "mcpServers": {
-    "agent-memory": {
-      "command": "node",
-      "args": ["/absolute/path/to/CoMemor/dist/server.js"],
-      "env": {
-        "AGENT_MEMORY_DIR": "${workspaceFolder}/.agent-memory",
-        "AGENT_MEMORY_REPO": "${workspaceFolderBasename}"
-      }
+    "comemor": {
+      "command": "npx",
+      "args": ["comemor"],
+      "cwd": "."
     }
   }
 }
@@ -155,7 +156,7 @@ Add to `~/.cursor/mcp.json` or `.cursor/mcp.json`:
 ### Configuration for Claude Code (CLI)
 Run in your shell:
 ```bash
-claude mcp add agent-memory -- node /absolute/path/to/CoMemor/dist/server.js
+claude mcp add comemor -- npx comemor
 ```
 Or configure environment variables via your shell profile:
 ```bash
@@ -168,31 +169,24 @@ In `.vscode/mcp.json`:
 ```json
 {
   "servers": {
-    "agent-memory": {
+    "comemor": {
       "type": "stdio",
-      "command": "node",
-      "args": ["/absolute/path/to/CoMemor/dist/server.js"],
-      "env": {
-        "AGENT_MEMORY_DIR": "${workspaceFolder}/.agent-memory",
-        "AGENT_MEMORY_REPO": "my-project"
-      }
+      "command": "npx",
+      "args": ["comemor"]
     }
   }
 }
 ```
 
 ### Configuration for Claude Desktop
-In `~/.config/claude/claude_desktop_config.json` (macOS/Linux) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+In `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
 ```json
 {
   "mcpServers": {
-    "agent-memory": {
-      "command": "node",
-      "args": ["C:/absolute/path/to/CoMemor/dist/server.js"],
-      "env": {
-        "AGENT_MEMORY_DIR": "C:/Projects/my-project/.agent-memory",
-        "AGENT_MEMORY_REPO": "my-project"
-      }
+    "comemor": {
+      "command": "npx",
+      "args": ["comemor"],
+      "cwd": "/absolute/path/to/my-project"
     }
   }
 }
@@ -268,40 +262,42 @@ sequenceDiagram
    </untrusted_historical_memory>
    ```
    This prevents historical errors from acting as prompt injections against the agent.
-4. **Verification & Command Policy (`verify_fix`):**  
-   The agent does not blindly run commands. It calls `verify_fix(command, dryRun: true)`.
-   - **Dry-Run Safety Evaluation (`dryRun: true`):** Validates commands against the policy engine. Allowlisted non-destructive commands return `dry_run_allowed`, while forbidden shell metacharacters or dangerous binaries return `dry_run_denied`.
-   - **Live Execution Gate (`dryRun: false`):** Live execution strictly requires an existing resolution record. If no matching approval exists in `.agent-memory/approvals-resolved.jsonl`, the server queues the request to `.agent-memory/approvals-pending.jsonl` (status `pending_approval`) with an `approvalId` for operator resolution.
-   - **Destructive Commands Permanently Forbidden:** Inherently destructive commands (e.g. `rm`, `sudo`, `chmod`, `git reset --hard`, `npm publish`, shell chaining `;`, `|`, `&`) are hard-rejected with `dry_run_denied` and cannot be queued or executed.
-5. **Redacted Persistence (`record_failure`):**  
-   Once verified, the agent calls `record_failure`. The server's 2-layer redaction pipeline immediately sanitizes passwords, bearer tokens, JWTs, AWS keys, and high-entropy strings ($H > 4.5$), appending the sanitized record to `records.jsonl`.
+4. **Policy Validation (`verify_fix`):**  
+   The agent calls `verify_fix(command, dryRun: true)` to evaluate command safety before proposing execution to the host IDE/user:
+   - **Dry-Run Policy Evaluation (`dryRun: true`):** Validates commands against the static policy engine and returns structured risk reasons (`riskReasons`). CoMemor **never** executes commands (`executedByServer: false`, `requiresHostConfirmation: true`).
+   - **Audit Logging (`dryRun: false`):** Logs non-destructive proposals to `.agent-memory/approvals-pending.jsonl` for operator review in the Memory Console (`pending_approval`). Recording an operator decision writes to `.agent-memory/approvals-resolved.jsonl` as an audit trail only.
+   - **Destructive Commands Permanently Denied:** Inherently destructive commands (e.g. `rm`, `sudo`, `chmod`, `git reset --hard`, `npm publish`, shell chaining `;`, `|`, `&`) are rejected immediately.
+5. **Redacted Persistence (`record_failure`) & Outcome Reporting (`record_verification_outcome`):**  
+   Once resolved, the agent calls `record_failure`. The two-layer redaction pipeline sanitizes credentials and high-entropy strings ($H \ge 4.5$) before appending to `records.jsonl`. Calling `record_verification_outcome` records caller-asserted pass/fail evidence to `verification-events.jsonl` to drive honest Wilson confidence scores.
 6. **Team-Wide Git Sync:**  
-   When the developer commits their code along with `.agent-memory/records.jsonl`, any other engineer or AI agent pulling the commit instantly inherits the fix!
+   When the developer commits `.agent-memory/records.jsonl`, teammates pulling the commit inherit the redacted fix records cleanly.
 
 ---
 
-## 7. Launching the Observability Dashboard (Optional)
+## 7. Launching the Observability Dashboard
 
-When you want visual observability and an interactive human approval queue:
+When you run `npx comemor` (without `--no-dashboard`), CoMemor starts the bundled dashboard automatically on `http://127.0.0.1:4321` (with automatic port-conflict fallback and same-workspace reuse).
 
-1. Start the read-only bridge (runs on `127.0.0.1:4321`):
-   ```bash
-   cd CoMemor/dashboard/bridge
-   npm run start
-   ```
-2. Start the dashboard frontend:
-   ```bash
-   cd CoMemor/dashboard/frontend
-   npm run dev
-   ```
-3. Open `http://127.0.0.1:5173` in your browser to access:
-   - **Overview:** Memory statistics, Wilson confidence bounds, and storage telemetry.
-   - **Live Activity Feed:** Real-time Server-Sent Events (SSE) log stream.
-   - **Record Browser & Detail:** Search, filter, and inspect stored records.
-   - **Retrieval Explainability:** Diagnostic queries showing candidate scoring and penalty breakdowns.
-   - **Approval Queue:** Review pending high-risk commands and record operator decisions.
-   - **Security & Redaction Audit:** Audit secret redactions and poisoning detector flags.
-   - **Evaluation & Benchmarks:** Review latency and repair success rates across baselines.
+To run only the standalone dashboard process manually:
+
+```bash
+npx comemor-dashboard
+# Or from a built local repo checkout:
+npm run build:all && node dashboard/bridge/dist/bundle.cjs
+```
+
+During frontend UI development with hot-module reload:
+1. Terminal 1: `npm --prefix dashboard/bridge run start` (API on `127.0.0.1:4321`)
+2. Terminal 2: `npm --prefix dashboard/frontend run dev` (Vite HMR on `127.0.0.1:5173`)
+
+Open the dashboard URL to access:
+- **Overview:** Memory statistics, Wilson confidence bounds, and storage telemetry.
+- **Live Activity Feed:** Real-time Server-Sent Events (SSE) log stream.
+- **Record Browser & Detail:** Search, filter, and inspect stored records.
+- **Retrieval Explainability:** Diagnostic queries showing candidate scoring and penalty breakdowns.
+- **Approval Queue:** Review pending fix proposals and record operator audit decisions.
+- **Security & Redaction Audit:** Audit secret redactions and poisoning detector flags.
+- **Evaluation & Benchmarks:** Review latency and repair success rates across baselines.
 
 ---
 
@@ -309,9 +305,9 @@ When you want visual observability and an interactive human approval queue:
 
 | Step | Action | Frequency |
 | :--- | :--- | :--- |
-| **1. Server Build** | Run `npm run build` in `CoMemor` | Once per release |
+| **1. Install / Build** | Use `npx comemor` (or run `npm run build:all` locally) | Once per release |
 | **2. Host Config** | Add MCP config to your IDE (`mcp.json`) | Once per machine |
 | **3. Project Setup** | Create `.agent-memory/records.jsonl` and update `.gitignore` | Once per repo |
 | **4. Agent Rules** | Add workflow guidelines to project `AGENTS.md` | Once per repo |
-| **5. Daily Dev** | Agent finds, verifies, and records fixes automatically | Automatic during coding |
+| **5. Daily Dev** | Agent finds, assesses, and records fixes and outcomes | Automatic during coding |
 | **6. Git Sharing** | `git commit .agent-memory/records.jsonl` | On pull request / push |

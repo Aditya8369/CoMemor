@@ -39,7 +39,7 @@
   <link rel="apple-touch-icon" href="../assets/comemor-logo.png">
 
   <!-- Fonts & Stylesheet -->
-  <script src="../assets/head.js?v=1.1.0"></script>
+  <script src="../assets/head.js?v=1.1.2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style"
@@ -51,8 +51,8 @@
     <link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
   </noscript>
-  <link rel="preload" as="style" href="../assets/site.css?v=1.1.0">
-  <link rel="stylesheet" href="../assets/site.css?v=1.1.0">
+  <link rel="preload" as="style" href="../assets/site.css?v=1.1.2">
+  <link rel="stylesheet" href="../assets/site.css?v=1.1.2">
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json">
@@ -136,7 +136,7 @@
       <a class="brand" href="../" aria-label="CoMemor home">
         <span class="logo"><img src="../assets/comemor-logo.webp" alt="CoMemor logo" width="32" height="32"
             fetchpriority="high"></span>
-        CoMemor <span class="ver">v1.1.0</span>
+        CoMemor <span class="ver">v1.1.2</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="../#capabilities">Capabilities</a>
@@ -419,8 +419,9 @@ Rules:
 
           <!-- VERIFICATION & DASHBOARD -->
           <h2 id="dashboard">Verifying Connection &amp; Memory Console</h2>
-          <p>To audit stored records or verify that tool calls are streaming in real time, start the built-in local
-            dashboard in another terminal window:</p>
+          <p><code>npx comemor</code> launches the built-in local dashboard automatically at
+            <code>http://127.0.0.1:4321</code> (or pass <code>--no-dashboard</code> to disable). To launch the
+            standalone console separately in another terminal:</p>
           <div class="code-block">
             <div class="code-header">
               <span>Terminal</span>
@@ -504,7 +505,7 @@ Rules:
     </div>
   </footer>
 
-  <script defer src="../assets/docs.js?v=1.1.0"></script>
+  <script defer src="../assets/docs.js?v=1.1.2"></script>
 </body>
 
 </html>

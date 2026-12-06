@@ -515,7 +515,7 @@ export function OverviewScreen({ stats, isLoading, onNavigate }: Props): ReactNo
           <div className="subsystem-rows">
             <SubsystemRow
               title="Transport & Channel"
-              description="MCP Specification 2026-07-28 via stdio. Bridge operates strictly on loopback (127.0.0.1)."
+              description="MCP 1.x stdio transport (2024-11-05 baseline). Bridge operates strictly on loopback (127.0.0.1)."
               tags={[
                 { label: 'stdio', variant: 'gray' },
                 { label: 'Zero stdout leaks', variant: 'emerald' },
@@ -524,7 +524,8 @@ export function OverviewScreen({ stats, isLoading, onNavigate }: Props): ReactNo
                 <>
                   <strong>Transport Conformance</strong>
                   The server communicates via the MCP stdio transport — no network socket is
-                  exposed. All dashboard traffic passes through the local bridge (port 4321).
+                  exposed. All dashboard traffic passes through the local bridge (default port
+                  4321).
                 </>
               }
             />

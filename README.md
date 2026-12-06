@@ -46,11 +46,11 @@ CoMemor stores repository-specific engineering failures and their resolutions, t
 | Heuristic poisoning detection | 7 detectors; quarantines flagged records; wraps retrieved content in untrusted-data envelopes |
 | Staleness tracking | Lockfile hash, normalizer version, TTL-based decay signals |
 | Wilson score confidence | Statistical lower bound from explicit outcome events in `verification-events.jsonl`; not auto-populated |
-| Verification event store | `record_outcome` appends deduplicated events; 5-minute idempotency window per record |
+| Verification event store | `record_verification_outcome` appends deduplicated events; 5-minute idempotency window per record |
 | Policy assessment | `verify_fix` validates proposed commands and returns `riskReasons`; never executes; no "sandboxed"/"safe" claims |
 | Retrieval explainability | Each `find_fix` match includes `explanation` with `candidateSource`, matched tokens, and scoring factors |
 | Environment snapshot | Package manager inferred from command > `packageManager` field > lockfile; falls back to `'unknown'`, not `'npm'` |
-| Memory Console | Built-in local dashboard for audit and observability |
+| Memory Console | Built-in local dashboard auto-launched on startup (`http://127.0.0.1:4321`, `--no-dashboard` to disable) |
 
 ---
 
@@ -61,7 +61,8 @@ CoMemor stores repository-specific engineering failures and their resolutions, t
 | `find_fix` | Before retrying any error | Searches stored records by exact fingerprint or fuzzy lexical match; returns ranked candidates with staleness and confidence signals |
 | `record_failure` | After a fix is confirmed working | Persists the failure + fix record to JSONL; redacts secrets before writing |
 | `verify_fix` | To validate a proposed fix command | Checks the command against safety policy (allowlisted binaries, no shell metacharacters, workspace containment); returns a structured proposal — **never executes the command** |
-| `list_memory_stats` | Periodic status check | Returns aggregate record count, quarantine count, pending approvals |
+| `record_verification_outcome` | After running/confirming a retrieved fix | Records a caller-asserted `passed` or `failed` outcome in `verification-events.jsonl` (5-minute idempotency window) driving honest Wilson confidence scores |
+| `list_memory_stats` | Periodic status check | Returns aggregate record count, quarantine count, pending approvals, and reconciliation state |
 
 > **Important:** `verify_fix` returns `requiresHostConfirmation: true` and `executedByServer: false` in all cases. Execution is always the responsibility of the host IDE or agent.
 
@@ -283,14 +284,22 @@ Save the above rules/instructions in 'AGENTS.md' in project root directory or ot
 
 ## Memory Console Dashboard
 
-CoMemor ships with a built-in local dashboard — no separate install or setup needed.
+CoMemor ships with a built-in local dashboard — no separate install or setup needed. When you run `npx comemor`, CoMemor starts both the MCP stdio server and the local dashboard automatically (reusing an existing dashboard instance if another MCP client is already serving the same workspace).
 
 ```bash
-# Start the dashboard (serves on http://localhost:4321)
+# Start CoMemor (MCP server + auto-launched dashboard at http://127.0.0.1:4321)
+npx comemor
+
+# Common CLI options
+npx comemor --port 4330      # Preferred dashboard port (auto-fallbacks if occupied)
+npx comemor --no-dashboard   # Run MCP stdio server only
+npx comemor --verbose        # Stream Pino JSON logs & SQLite notice to stderr
+
+# Or start only the standalone dashboard process
 npx comemor-dashboard
 ```
 
-Then open **http://localhost:4321** in your browser.
+When the dashboard is active, open **http://127.0.0.1:4321** (or the port printed on `stderr`) in your browser.
 
 The dashboard is a fully separate process from the MCP server — it never shares stdin/stdout with it. It connects to your `.agent-memory/` data directory automatically (same directory the MCP server uses).
 
@@ -325,19 +334,25 @@ Add to your `.gitignore` (if not already present):
 .agent-memory/logs.jsonl
 .agent-memory/approvals-pending.jsonl
 .agent-memory/approvals-resolved.jsonl
+.agent-memory/dashboard.json
+.agent-memory/.dashboard-launch.lockfile
 ```
 
 The `records.jsonl` file is designed to be safe to commit — secrets are stripped via regex and entropy analysis before any record reaches disk. Review its contents before committing to a shared repository, as the redaction is heuristic and cannot guarantee coverage of all secret formats.
 
 ---
 
-## Environment variables
+## CLI options & Environment variables
 
-| Variable | Default | Purpose |
-|----------|---------|---------| 
-| `AGENT_MEMORY_DIR` | `.agent-memory/` in cwd | Override the storage directory path |
-| `AGENT_MEMORY_REPO` | Git repo name from cwd | Override the repository identifier used for staleness checks |
-| `BRIDGE_PORT` | `4321` | Override the dashboard bridge port |
+| Flag / Variable | Default | Purpose |
+|-----------------|---------|---------|
+| `--no-dashboard` / `COMEMOR_NO_DASHBOARD=1` | Enabled | Disable automatic dashboard process startup |
+| `-p, --port <port>` / `COMEMOR_DASHBOARD_PORT` | `4321` | Preferred dashboard port (falls back cleanly if occupied) |
+| `--dir <path>` / `AGENT_MEMORY_DIR` | `.agent-memory/` in cwd | Override the storage directory path |
+| `--repo <name>` / `AGENT_MEMORY_REPO` | Git repo / dir name | Override the repository identifier used for staleness checks |
+| `-v, --verbose` / `COMEMOR_VERBOSE=1` | Off | Stream raw Pino JSON logs and SQLite notice to `stderr` |
+| `BRIDGE_PORT` | `4321` | Port override when invoking `npx comemor-dashboard` directly |
+| `NO_COLOR=1` / `COMEMOR_ASCII=1` | Auto-detected | Disable ANSI colors or render 7-bit ASCII terminal fallback |
 
 ---
 
@@ -367,9 +382,10 @@ The `records.jsonl` file is designed to be safe to commit — secrets are stripp
 
 ```
 src/               MCP server source (TypeScript)
-  server.ts        Entry point — stdio JSON-RPC transport
-  core/            Normalize, fingerprint, redact, match, poison detection
-  storage/         JSONL append + SQLite FTS5 index adapters
+  server.ts        Entry point — stdio JSON-RPC transport + CLI bootstrap
+  cli/             Terminal UI banner, flag parser, dashboard lifecycle manager
+  core/            Normalize, fingerprint, redact, match, poison detection, warning filter
+  storage/         JSONL append + SQLite FTS5 index + verification events adapters
   tools/           MCP tool handlers
   policy/          Command allowlist and policy assessment engine
 dashboard/
@@ -395,9 +411,10 @@ GPL-3.0-only permits use, modification, and distribution (including commercial u
 - [MCP Host Configuration](docs/mcp-host-config.md)
 - [Operations Guide](docs/operations/operations-guide.md)
 - [Architecture Overview](docs/architecture/architecture.md)
-- [Threat Model](docs/threat-model/threat-model.md)
+- [Threat Model](docs/threat-model.md)
 - [Architecture Decision Records](docs/adr/)
-- [Evaluation Methodology](docs/evaluation/evaluation-methodology.md)
+- [Evaluation Benchmark Results](docs/evaluation/benchmark-results.md)
+- [System Limitations](docs/limitations.md)
 - [Security Policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
