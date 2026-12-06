@@ -45,14 +45,17 @@ function getFreePort(): Promise<number> {
   });
 }
 
-function httpGet(url: string): Promise<{ status: number; body: string }> {
+function httpGet(
+  url: string,
+  headers?: Record<string, string>,
+): Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }> {
   return new Promise((resolve, reject) => {
     const req = http.get(
       url,
       {
         timeout: 2500,
         agent: false,
-        headers: { connection: 'close' },
+        headers: { connection: 'close', ...headers },
       },
       (res) => {
         let body = '';
@@ -61,7 +64,7 @@ function httpGet(url: string): Promise<{ status: number; body: string }> {
           body += c;
         });
         res.on('end', () => {
-          resolve({ status: res.statusCode ?? 0, body });
+          resolve({ status: res.statusCode ?? 0, headers: res.headers, body });
         });
       },
     );
@@ -279,7 +282,32 @@ describe('CoMemor CLI & Dashboard Integration (E2E)', () => {
 
     const uiHtml = await httpGet(`${dashUrl}/`);
     expect(uiHtml.status).toBe(200);
+    expect(uiHtml.headers['cache-control']).toBe('no-store');
     expect(uiHtml.body.toLowerCase()).toContain('<!doctype html>');
+
+    const scriptMatch = /<script[^>]+src="([^"]+\.js)"/i.exec(uiHtml.body);
+    expect(scriptMatch?.[1]).toBeDefined();
+    const jsRes = await httpGet(new URL(scriptMatch![1]!, dashUrl).href);
+    expect(jsRes.status).toBe(200);
+    expect(jsRes.headers['content-type']).toContain('javascript');
+
+    const cssMatch = /<link[^>]+href="([^"]+\.css)"/i.exec(uiHtml.body);
+    expect(cssMatch?.[1]).toBeDefined();
+    const cssRes = await httpGet(new URL(cssMatch![1]!, dashUrl).href);
+    expect(cssRes.status).toBe(200);
+    expect(cssRes.headers['content-type']).toContain('text/css');
+
+    const spaRoute = await httpGet(`${dashUrl}/overview`);
+    expect(spaRoute.status).toBe(200);
+    expect(spaRoute.headers['cache-control']).toBe('no-store');
+    expect(spaRoute.body.toLowerCase()).toContain('<!doctype html>');
+
+    const missingAsset = await httpGet(`${dashUrl}/assets/nonexistent-hash.js`);
+    expect(missingAsset.status).toBe(404);
+
+    const approvalsJson = await httpGet(`${dashUrl}/approvals`, { accept: 'application/json' });
+    expect(approvalsJson.status).toBe(200);
+    expect(JSON.parse(approvalsJson.body)).toEqual([]);
 
     // 5. Verify non-TTY stderr has NO raw JSON debug logs and NO SQLite ExperimentalWarning
     const stderrText = proc.getStderr();
@@ -440,6 +468,65 @@ describe('CoMemor CLI & Dashboard Integration (E2E)', () => {
     expect(handle.reason).toBeDefined();
     await expect(handle.stop()).resolves.toBeUndefined();
   });
+
+  it('skips reusing a stale dashboard whose JS asset returns text/html and starts a healthy fallback', async () => {
+    const stalePort = await getFreePort();
+    const fakeStale = http.createServer((req, res) => {
+      if (req.url === '/api/health') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            service: 'comemor-dashboard',
+            status: 'ok',
+            memoryDir,
+            pid: 999999,
+            url: `http://127.0.0.1:${String(stalePort)}`,
+          }),
+        );
+        return;
+      }
+      // Mimic stale wildcard:false bridge returning index.html for both / and /assets/*.js
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(
+        '<!doctype html><html><body><div id="root"></div><script src="/assets/stale.js"></script></body></html>',
+      );
+    });
+    await new Promise<void>((resolve) => {
+      fakeStale.listen(stalePort, '127.0.0.1', () => {
+        resolve();
+      });
+    });
+
+    try {
+      const handle = await launchDashboard({
+        memoryDir,
+        workspaceRoot: tmpDir,
+        preferredPort: stalePort,
+      });
+      try {
+        expect(handle.status).toBe('running');
+        expect(handle.reused).toBe(false);
+        expect(handle.url).toBeDefined();
+        expect(handle.url).not.toBe(`http://127.0.0.1:${String(stalePort)}`);
+        const freshUrl = handle.url ?? '';
+        const freshHtml = await httpGet(`${freshUrl}/`);
+        expect(freshHtml.status).toBe(200);
+        const jsMatch = /<script[^>]+src="([^"]+\.js)"/i.exec(freshHtml.body);
+        expect(jsMatch?.[1]).toBeDefined();
+        const jsAsset = await httpGet(new URL(jsMatch?.[1] ?? '', freshUrl).href);
+        expect(jsAsset.status).toBe(200);
+        expect(jsAsset.headers['content-type']).toContain('javascript');
+      } finally {
+        await handle.stop();
+      }
+    } finally {
+      await new Promise<void>((resolve) => {
+        fakeStale.close(() => {
+          resolve();
+        });
+      });
+    }
+  }, 30000);
 
   it('npm pack --dry-run includes compiled server, CLI modules, and dashboard bundle/frontend assets', () => {
     const result =

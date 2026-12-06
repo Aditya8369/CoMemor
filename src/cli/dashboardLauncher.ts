@@ -223,6 +223,83 @@ function removeStateFileIfOwned(memoryDir: string, ownedPid: number): void {
   }
 }
 
+function httpGetLoopback(
+  targetUrl: string,
+  timeoutMs: number,
+  maxBytes = 65536,
+): Promise<{ status: number; contentType: string; body: string } | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val: { status: number; contentType: string; body: string } | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+
+    try {
+      const parsedUrl = new URL(targetUrl);
+      if (parsedUrl.hostname !== '127.0.0.1' && parsedUrl.hostname !== 'localhost') {
+        finish(null);
+        return;
+      }
+      const req = http.get(
+        parsedUrl,
+        {
+          timeout: timeoutMs,
+          agent: false,
+          headers: { connection: 'close' },
+        },
+        (res) => {
+          const contentType = (res.headers['content-type'] ?? '').toLowerCase();
+          let body = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk: string) => {
+            if (body.length < maxBytes) {
+              body += chunk.slice(0, maxBytes - body.length);
+            }
+          });
+          res.on('end', () => {
+            finish({ status: res.statusCode ?? 0, contentType, body });
+          });
+        },
+      );
+      req.on('timeout', () => {
+        req.destroy();
+        finish(null);
+      });
+      req.on('error', () => {
+        finish(null);
+      });
+    } catch {
+      finish(null);
+    }
+  });
+}
+
+async function verifyDashboardFrontendReady(
+  baseUrl: string,
+  timeoutMs = PROBE_TIMEOUT_MS,
+): Promise<boolean> {
+  const rootRes = await httpGetLoopback(baseUrl, timeoutMs, 32768);
+  if (rootRes?.status !== 200 || !rootRes.contentType.includes('text/html')) {
+    return false;
+  }
+  const scriptMatch = /<script[^>]+src=["']([^"']+)["']/i.exec(rootRes.body);
+  if (!scriptMatch?.[1]) {
+    return true;
+  }
+  try {
+    const scriptUrl = new URL(scriptMatch[1], baseUrl).toString();
+    const jsRes = await httpGetLoopback(scriptUrl, timeoutMs, 256);
+    return (
+      jsRes?.status === 200 &&
+      (jsRes.contentType.includes('javascript') || jsRes.contentType.includes('ecmascript'))
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function findReusableDashboard(
   memoryDir: string,
   preferredPort: number,
@@ -240,8 +317,13 @@ async function findReusableDashboard(
   for (const candidateUrl of urlsToProbe) {
     const health = await probeDashboardHealth(candidateUrl, memoryDir);
     if (health) {
+      const resolvedUrl = health.url ?? candidateUrl;
+      const assetsReady = await verifyDashboardFrontendReady(resolvedUrl);
+      if (!assetsReady) {
+        continue;
+      }
       return {
-        url: health.url ?? candidateUrl,
+        url: resolvedUrl,
         ...(typeof health.pid === 'number' ? { pid: health.pid } : {}),
       };
     }

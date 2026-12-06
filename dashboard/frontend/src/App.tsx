@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { Component, useState, useEffect, useCallback, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type {
   MemoryStats,
@@ -244,11 +244,54 @@ function formatClock(d: Date): string {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+interface ErrorBoundaryState {
+  error: Error | null;
+}
+
+class DashboardErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
+  override state: ErrorBoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { error };
+  }
+
+  override componentDidCatch(error: Error, info: ErrorInfo): void {
+    console.error('CoMemor dashboard render error:', error, info.componentStack);
+  }
+
+  override render(): ReactNode {
+    if (this.state.error) {
+      return (
+        <div style={{ padding: '2rem', maxWidth: '640px', margin: '3rem auto' }}>
+          <div className="panel">
+            <h1 className="screen-title" style={{ marginBottom: '0.5rem' }}>
+              Memory Console encountered a render error
+            </h1>
+            <p className="screen-subtitle" style={{ marginBottom: '1rem' }}>
+              {this.state.error.message || 'Unexpected UI error while rendering the dashboard.'}
+            </p>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => window.location.reload()}
+            >
+              Reload Console
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App(): ReactNode {
   return (
-    <BrowserRouter>
-      <DashboardShell />
-    </BrowserRouter>
+    <DashboardErrorBoundary>
+      <BrowserRouter>
+        <DashboardShell />
+      </BrowserRouter>
+    </DashboardErrorBoundary>
   );
 }
 

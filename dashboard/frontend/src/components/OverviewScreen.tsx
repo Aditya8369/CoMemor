@@ -166,7 +166,7 @@ export function OverviewScreen({ stats, isLoading, onNavigate }: Props): ReactNo
     );
   }
 
-  const age = stats.ageDistribution;
+  const age = stats.ageDistribution ?? { under1h: 0, under24h: 0, under7d: 0, over7d: 0 };
   const ageMax = Math.max(1, age.under1h, age.under24h, age.under7d, age.over7d);
 
   const hasQuarantine = stats.quarantinedCount > 0;

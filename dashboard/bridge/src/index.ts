@@ -75,6 +75,26 @@ function findFrontendDist(): string | null {
   return null;
 }
 
+function readBridgeVersion(): string {
+  const candidates = [
+    path.resolve(__dirname, '../package.json'),
+    path.resolve(__dirname, '../../package.json'),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const parsed = JSON.parse(fs.readFileSync(candidate, 'utf8')) as { version?: string };
+        if (typeof parsed.version === 'string' && parsed.version.length > 0) {
+          return parsed.version;
+        }
+      }
+    } catch {
+      // ignore unreadable package.json candidate
+    }
+  }
+  return '1.1.3';
+}
+
 export function buildServer(customMemoryDir?: string) {
   const memoryDir = findMemoryDir(customMemoryDir);
   const logFilePath = path.join(memoryDir, 'logs.jsonl');
@@ -99,20 +119,33 @@ export function buildServer(customMemoryDir?: string) {
     methods: ['GET', 'POST', 'OPTIONS'],
   });
 
+  const bridgeVersion = readBridgeVersion();
+
   // Serve static frontend assets if built
   const frontendDist = findFrontendDist();
   if (frontendDist) {
     fastify.register(fastifyStatic, {
       root: frontendDist,
       prefix: '/',
-      wildcard: false,
+      wildcard: true,
+      setHeaders: (res, filePath) => {
+        if (path.basename(filePath).toLowerCase() === 'index.html') {
+          res.header('Cache-Control', 'no-store');
+        }
+      },
     });
 
-    // SPA fallback: Return index.html on direct sub-routes (e.g. /overview, /records)
+    // SPA fallback: Return index.html on navigation routes; 404 for missing API or static assets.
     fastify.setNotFoundHandler((request, reply) => {
-      if (request.raw.url && request.raw.url.startsWith('/api')) {
-        return reply.status(404).send({ error: 'Endpoint not found', path: request.raw.url });
+      const rawUrl = request.raw.url ?? '';
+      const pathname = rawUrl.split('?')[0] ?? '';
+      if (pathname.startsWith('/api')) {
+        return reply.status(404).send({ error: 'Endpoint not found', path: rawUrl });
       }
+      if (pathname.startsWith('/assets/') || /\.[a-z0-9]{1,8}$/i.test(pathname)) {
+        return reply.status(404).send({ error: 'Asset not found', path: pathname });
+      }
+      reply.header('Cache-Control', 'no-store');
       return reply.sendFile('index.html');
     });
   }
@@ -124,6 +157,8 @@ export function buildServer(customMemoryDir?: string) {
     return {
       service: 'comemor-dashboard',
       status: 'ok',
+      version: bridgeVersion,
+      frontendBuilt: Boolean(frontendDist),
       memoryDir,
       pid: process.pid,
       url: port ? `http://127.0.0.1:${String(port)}` : null,
@@ -186,6 +221,7 @@ export function buildServer(customMemoryDir?: string) {
     }
     const dist = findFrontendDist();
     if (dist) {
+      reply.header('Cache-Control', 'no-store');
       return reply.sendFile('index.html');
     }
     return storage.getPendingApprovals();
