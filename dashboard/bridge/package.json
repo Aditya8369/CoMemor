@@ -1,6 +1,6 @@
 {
   "name": "agent-memory-dashboard-bridge",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "Read-only bridge between CoMemor data files and the dashboard frontend. Uses node:sqlite (built-in, no native build required).",
   "type": "module",
   "license": "GPL-3.0-only",

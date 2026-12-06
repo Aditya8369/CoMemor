@@ -130,7 +130,7 @@ describe('Cross-Platform Terminal Capabilities & Logo Rendering (src/cli/ui.ts)'
 
     const output = renderStartupBanner(
       {
-        version: '1.1.3',
+        version: '1.1.4',
         workspace: 'portfolio-prasanna',
         memoryDir: '/repo/.agent-memory',
         dashboard: { status: 'running', url: 'http://127.0.0.1:4321' },
@@ -143,7 +143,7 @@ describe('Cross-Platform Terminal Capabilities & Logo Rendering (src/cli/ui.ts)'
     expect(output).toContain(LOGO_ART[0]);
     expect(output).toContain(LOGO_ART[LOGO_ART.length - 1]);
     expect(output).toContain('CoMemor');
-    expect(output).toContain('v1.1.3');
+    expect(output).toContain('v1.1.4');
     expect(output).toContain('Persistent engineering memory for AI coding agents');
     expect(output).toContain('MCP SERVER     ● Running  (stdio JSON-RPC)');
     expect(output).toContain('WORKSPACE      portfolio-prasanna');
@@ -154,7 +154,7 @@ describe('Cross-Platform Terminal Capabilities & Logo Rendering (src/cli/ui.ts)'
 
     const nonInteractive = renderStartupBanner(
       {
-        version: '1.1.3',
+        version: '1.1.4',
         workspace: 'portfolio-prasanna',
         memoryDir: '/repo/.agent-memory',
         dashboard: { status: 'running', url: 'http://127.0.0.1:4321' },
@@ -168,7 +168,7 @@ describe('Cross-Platform Terminal Capabilities & Logo Rendering (src/cli/ui.ts)'
   it('uses pure monochrome white-to-silver gradient on logo lines with zero chromatic hue', () => {
     const colored = renderStartupBanner(
       {
-        version: '1.1.3',
+        version: '1.1.4',
         workspace: 'portfolio-prasanna',
         memoryDir: '/repo/.agent-memory',
         dashboard: { status: 'running', url: 'http://127.0.0.1:4321' },
@@ -198,7 +198,7 @@ describe('Cross-Platform Terminal Capabilities & Logo Rendering (src/cli/ui.ts)'
   it('renders ascii-art derived fallback for COMEMOR_ASCII=1 and fits narrow terminals without wrapping', () => {
     const disabledBanner = renderStartupBanner(
       {
-        version: '1.1.3',
+        version: '1.1.4',
         workspace: 'my-app',
         memoryDir: '/tmp/.agent-memory',
         dashboard: { status: 'disabled', reason: '--no-dashboard' },
@@ -216,7 +216,7 @@ describe('Cross-Platform Terminal Capabilities & Logo Rendering (src/cli/ui.ts)'
 
     const failedBanner = renderStartupBanner(
       {
-        version: '1.1.3',
+        version: '1.1.4',
         workspace: 'my-app',
         memoryDir: '/tmp/.agent-memory',
         dashboard: { status: 'unavailable', reason: 'bundle missing' },
@@ -228,7 +228,7 @@ describe('Cross-Platform Terminal Capabilities & Logo Rendering (src/cli/ui.ts)'
 
   it('renders minimal single-line summary for non-TTY hosts and crisp human errors', () => {
     const summary = renderNonTtySummary({
-      version: '1.1.3',
+      version: '1.1.4',
       workspace: 'repo-x',
       memoryDir: '/repo-x/.agent-memory',
       dashboard: { status: 'running', url: 'http://127.0.0.1:4321' },
@@ -343,7 +343,7 @@ describe('Interactive CLI Commands (src/cli/commands.ts)', () => {
 
     const ctx = {
       displayInfo: {
-        version: '1.1.3',
+        version: '1.1.4',
         workspace: 'cli-app-repo',
         memoryDir,
         dashboard: { status: 'running' as const, url: 'http://127.0.0.1:4321' },
@@ -420,7 +420,7 @@ describe('Interactive CLI Commands (src/cli/commands.ts)', () => {
       expect(dash.output).toContain('reachable');
 
       const ver = await executeCliCommand('/version', ctx);
-      expect(ver.output).toContain('v1.1.3');
+      expect(ver.output).toContain('v1.1.4');
 
       const cleared = await executeCliCommand('/clear', ctx);
       expect(cleared.clearScreen).toBe(true);

@@ -47,7 +47,7 @@ import { SecurityAuditScreen } from './components/SecurityAuditScreen.js';
 import { BenchmarkScreen } from './components/BenchmarkScreen.js';
 
 /** Shown in the sidebar footer. Keep in step with dashboard/frontend/package.json. */
-const CONSOLE_VERSION = '1.1.3';
+const CONSOLE_VERSION = '1.1.4';
 const THEME_KEY = 'agent-memory-theme';
 const SIDEBAR_KEY = 'agent-memory-sidebar-open';
 const MAX_EVENTS = 200;

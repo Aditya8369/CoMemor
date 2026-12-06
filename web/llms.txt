@@ -1,6 +1,6 @@
 # CoMemor
 
-> Persistent, local-first engineering memory MCP server (v1.1.3) for AI coding agents. Fix an error once; retrieve the verified resolution deterministically on every future session.
+> Persistent, local-first engineering memory MCP server (v1.1.4) for AI coding agents. Fix an error once; retrieve the verified resolution deterministically on every future session.
 
 CoMemor runs locally over stdio JSON-RPC (Node.js >= 22.5.0 using built-in `node:sqlite`), requires zero external APIs or cloud telemetry, and enforces a strict non-executing MCP policy contract (`executedByServer: false`).
 

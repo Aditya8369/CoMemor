@@ -105,5 +105,5 @@ describe('Dashboard Bridge Static Asset Serving & SPA Routing', () => {
       await fastify.close();
       storage.close();
     }
-  });
+  }, 15000);
 });

@@ -1,6 +1,6 @@
 # CoMemor — Memory Console Dashboard Specification
 
-> **Applies to:** CoMemor `v1.1.3`  
+> **Applies to:** CoMemor `v1.1.4`  
 > **Architecture:** Process-isolated Fastify bridge + React/Vite frontend
 
 ---

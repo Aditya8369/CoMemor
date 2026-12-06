@@ -1,6 +1,6 @@
 # Developer & Agent Integration Guide
 
-> **Ecosystem:** `CoMemor` (`v1.1.3`)  
+> **Ecosystem:** `CoMemor` (`v1.1.4`)  
 > **MCP Protocol Baseline:** `2024-11-05` / SDK `1.x` ([ADR-007](adr/ADR-007-mcp-spec-version.md))  
 > **Audience:** Software Engineers, Tech Leads, AI Agents, and Platform Engineers  
 

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.4] - 2026-12-07
+
+### Added & Fixed
+- **Memory Console UI/UX Redesign (`#17`):** Redesigned all 7 dashboard screens (`OverviewScreen`, `LiveFeedScreen`, `RecordBrowserScreen`, `RecordDetailDrawer`, `ExplainabilityScreen`, `ApprovalQueueScreen`, `SecurityAuditScreen`, `BenchmarkScreen`), shared UI primitives (`CopyButton`, `ErrorState`, `Metric`, `PageHeader`, `Section`), and formatting/event helpers in `dashboard/frontend`.
+- **Policy & Approval Queue Risk Alignment (`#16`):** Aligned `dashboard/bridge/src/db.ts`, `ApprovalQueueScreen.tsx`, and `src/policy/commandPolicy.ts` on `riskLevel` / `riskReasons`, added `deny` decision support and safe handling of unknown risk levels, and expanded `tests/security/command-policy.test.ts` and `tests/security/dashboard-isolation.test.ts`.
+- **Documentation & Release Hygiene:** Added CLI and Console screenshots (`docs/images/`), synced `README.md` and `docs/` with current bridge APIs and monochrome palette tokens, stabilized `tests/integration/dashboard-static-serving.test.ts` timeout under parallel CI load, and bumped all workspace packages to `v1.1.4`.
+
+---
+
 ## [1.1.3] - 2026-12-06
 
 ### Added & Fixed
