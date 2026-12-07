@@ -1,0 +1,460 @@
+/* CoMemor Documentation, Guides, Waitlist & Policy Layout — docs.css (v2.1.0)
+   Replaces legacy site.css and pairs with base.css across all subpages. */
+
+/* ---------- Doc Hero Band ---------- */
+.doc-hero {
+  padding: 56px 0 42px;
+  background: radial-gradient(720px 280px at 85% 0%, rgba(11, 87, 208, 0.06), transparent 70%),
+    linear-gradient(180deg, var(--surface) 0%, #ffffff 100%);
+  border-bottom: 1px solid var(--line);
+}
+
+.doc-hero-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.doc-hero-breadcrumb a:hover {
+  color: var(--ink);
+}
+
+.doc-hero h1 {
+  font-size: clamp(30px, 4.4vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  max-width: 22ch;
+}
+
+.doc-hero-sub {
+  margin-top: 14px;
+  font-size: clamp(16px, 1.5vw, 18.5px);
+  color: var(--ink-2);
+  max-width: 62ch;
+  line-height: 1.6;
+}
+
+.doc-hero-meta {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ---------- Doc 2-Column Content Shell ---------- */
+.doc-main {
+  padding: 54px 0 76px;
+}
+
+.doc-grid {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+}
+
+.doc-toc {
+  position: sticky;
+  top: 90px;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.doc-toc-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.doc-toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.doc-toc a {
+  display: block;
+  padding: 6px 9px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+}
+
+.doc-toc a:hover,
+.doc-toc a.active {
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.doc-toc-cta {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.doc-toc-cta p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+
+.doc-toc-cta .btn {
+  width: 100%;
+}
+
+/* ---------- Doc Article Body ---------- */
+.doc-body {
+  min-width: 0;
+}
+
+.doc-body section {
+  padding-bottom: 42px;
+  margin-bottom: 42px;
+  border-bottom: 1px solid var(--line);
+}
+
+.doc-body section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.doc-body h2 {
+  font-size: clamp(22px, 2.5vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin-bottom: 14px;
+}
+
+.doc-body h3 {
+  font-size: 17.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 26px 0 10px;
+}
+
+.doc-body p {
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.7;
+  margin-bottom: 14px;
+}
+
+.doc-body ul,
+.doc-body ol {
+  margin: 12px 0 18px;
+  padding-left: 20px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.doc-body li {
+  margin-bottom: 8px;
+}
+
+.doc-body li strong {
+  color: var(--ink);
+}
+
+.doc-body code:not(pre code) {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.doc-body a:not(.btn):not(.chip) {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.doc-body a:not(.btn):not(.chip):hover {
+  color: #0946ab;
+}
+
+/* ---------- Callouts & Architecture Cards ---------- */
+.callout {
+  padding: 16px 18px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin: 18px 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.callout strong {
+  color: var(--ink);
+}
+
+.callout.callout-info {
+  background: rgba(11, 87, 208, 0.045);
+  border-color: rgba(11, 87, 208, 0.22);
+}
+
+.callout.callout-warn {
+  background: rgba(227, 116, 0, 0.06);
+  border-color: rgba(227, 116, 0, 0.26);
+}
+
+.callout.callout-ok {
+  background: rgba(30, 142, 62, 0.055);
+  border-color: rgba(30, 142, 62, 0.24);
+}
+
+.arch-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.arch-card {
+  padding: 18px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.arch-card h4 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.arch-card p {
+  font-size: 13.5px;
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+.doc-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 18px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #ffffff;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.doc-table th,
+.doc-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.doc-table th {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.doc-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* ---------- Conversion Bridge Band Inside Docs ---------- */
+.doc-cloud-band {
+  margin-top: 34px;
+  padding: 26px;
+  border-radius: var(--r-xl);
+  background: var(--dark);
+  color: #f3f5f8;
+  display: grid;
+  grid-template-columns: 1.4fr auto;
+  gap: 20px;
+  align-items: center;
+  border: 1px solid #232732;
+}
+
+.doc-cloud-band h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  color: #ffffff;
+}
+
+.doc-cloud-band p {
+  margin: 0;
+  font-size: 14px;
+  color: #a9b2c1;
+}
+
+/* ---------- Direct Waitlist Page Layout (/waitlist) ---------- */
+.wl-page {
+  padding: 62px 0 88px;
+  background: radial-gradient(760px 320px at 85% 0%, rgba(11, 87, 208, 0.06), transparent 72%),
+    linear-gradient(180deg, var(--surface) 0%, #ffffff 55%);
+}
+
+.wl-page-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 48px;
+  align-items: start;
+}
+
+.wl-page-copy h1 {
+  font-size: clamp(32px, 4.5vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  max-width: 15ch;
+}
+
+.wl-page-lead {
+  margin-top: 16px;
+  font-size: 17px;
+  color: var(--ink-2);
+  max-width: 50ch;
+  line-height: 1.6;
+}
+
+.wl-trust-strip {
+  margin-top: 24px;
+  padding: 18px 20px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: #ffffff;
+  display: grid;
+  gap: 10px;
+}
+
+.wl-trust-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.wl-trust-item strong {
+  color: var(--ink);
+}
+
+.wl-trust-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.wl-page-cards {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wl-page-mini {
+  padding: 15px;
+  border-radius: var(--r-md);
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+
+.wl-page-mini strong {
+  display: block;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+
+.wl-page-mini span {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  display: block;
+}
+
+.wl-page-links {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wl-inline .wl-card {
+  max-width: 100%;
+}
+
+/* ---------- Responsive Subpage Layout ---------- */
+@media (max-width: 960px) {
+  .doc-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .doc-toc {
+    position: static;
+  }
+
+  .wl-page-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 680px) {
+  .arch-card-grid,
+  .wl-page-cards,
+  .doc-cloud-band {
+    grid-template-columns: 1fr;
+  }
+
+  .doc-hero {
+    padding: 40px 0 32px;
+  }
+
+  .doc-main {
+    padding: 36px 0 58px;
+  }
+}

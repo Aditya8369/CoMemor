@@ -8,7 +8,7 @@
 ### Where logs and UI go
 | Destination | Content | Format |
 |---|---|---|
-| **`stderr` (default CLI run)** | TTY startup banner + interactive slash-command REPL, or non-TTY single-line status (`CoMemor v1.1.4 ...`) | Human-readable terminal text |
+| **`stderr` (default CLI run)** | TTY startup banner + interactive slash-command REPL, or non-TTY single-line status (`CoMemor v1.1.5 ...`) | Human-readable terminal text |
 | **`stderr` (`--verbose` / `COMEMOR_VERBOSE=1`)** | Startup banner/summary + structured application logs + child dashboard logs + Node SQLite notice | Pino JSON lines + text |
 | **`.agent-memory/logs.jsonl`** | Always captures structured application logs regardless of `--verbose` (used by Dashboard Live Feed) | JSON lines |
 

@@ -44,7 +44,7 @@ export function loadPackageVersion(): string {
       // Ignore unreadable package.json candidate
     }
   }
-  return '1.1.4';
+  return '1.1.5';
 }
 
 function parsePortValue(raw: string | undefined): number {

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.5] - 2026-12-07
+
+### Added & Fixed
+- **Unified Website Navigation Across All Endpoints (`web/`):** Standardized top announcement bar, sticky header geometry, `CoMemor v1.1.5` pill, GitHub star badge, CTA button, and consistent `Home` / `IDE Setup` / `Architecture` / `Team Cloud` links across `architecture.html`, `guides/ide-setup.html`, `waitlist.html`, `docs/*`, and `privacy-policy*`, removing retired `site.css`, `docs.js`, and duplicate `comemor-landing.html`.
+- **Precision Anchor Scrolling & Smooth Scroll Choreography (`web/assets/home.js`, `web/assets/home.css`, `web/assets/shell.js`):** Fixed root overflow clipping conflicts so direct fragment navigation (such as `/#cost`) and nav jumps align cleanly below the sticky header, added damped wheel inertia with gentle edge magnetic settling, continuous liquid `#scrub` progress fills, and GPU-composited viewport depth parallax.
+- **Release Readiness & Repository Hygiene (`v1.1.5`):** Synchronized `package.json` versions, runtime fallbacks (`src/cli/args.ts`, `dashboard/bridge`, `dashboard/frontend`), `web/index.html` JSON-LD `softwareVersion`, and release documentation across the workspace.
+
+---
+
 ## [1.1.4] - 2026-12-07
 
 ### Added & Fixed
