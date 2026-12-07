@@ -1,7 +1,7 @@
-# Release Checklist — CoMemor v1.1.4
+# Release Checklist — CoMemor v1.1.5
 
-> **Release Target:** `v1.1.4`  
-> **Date:** 2026-12-06
+> **Release Target:** `v1.1.5`  
+> **Date:** 2026-12-07
 
 ---
 
@@ -27,7 +27,7 @@
 
 ## 3. Release Execution
 
-1. Confirm working tree contains only intentional changes and all version strings match `1.1.4`.
+1. Confirm working tree contains only intentional changes and all version strings match `1.1.5`.
 2. Run `npm run build:all`, subpackage checks, and `npm run check`.
 3. Commit and push to `main`.
-4. Tag (`git tag -s v1.1.4 -m "Release v1.1.4"`) and publish to npm (`npm publish`) after verification passes cleanly.
+4. Tag (`git tag -s v1.1.5 -m "Release v1.1.5"`) and publish to npm (`npm publish`) after verification passes cleanly.

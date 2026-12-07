@@ -1,6 +1,6 @@
 # SBOM & Dependency Audit Note
 
-> **Document Status:** Current — Version `1.1.4`  
+> **Document Status:** Current — Version `1.1.5`  
 > **MCP Protocol Baseline:** `2024-11-05` / SDK `1.x` ([ADR-007](adr/ADR-007-mcp-spec-version.md))  
 > **Node.js Requirement:** `>= 22.5.0`
 
@@ -9,9 +9,9 @@
 ## 1. Executive Summary
 
 This document tracks the Software Bill of Materials (SBOM), runtime dependency posture, and supply-chain boundaries for the `CoMemor` workspace packages:
-1. **`comemor` (`v1.1.4`)** — MCP server over stdio + unified CLI launcher
-2. **`agent-memory-dashboard-bridge` (`v1.1.4`)** — Read-only Fastify bridge on `127.0.0.1:4321` (bundled into `dashboard/bridge/dist/bundle.cjs`)
-3. **`agent-memory-dashboard-frontend` (`v1.1.4`)** — Pre-built React + Vite Memory Console (`dashboard/frontend/dist/`)
+1. **`comemor` (`v1.1.5`)** — MCP server over stdio + unified CLI launcher
+2. **`agent-memory-dashboard-bridge` (`v1.1.5`)** — Read-only Fastify bridge on `127.0.0.1:4321` (bundled into `dashboard/bridge/dist/bundle.cjs`)
+3. **`agent-memory-dashboard-frontend` (`v1.1.5`)** — Pre-built React + Vite Memory Console (`dashboard/frontend/dist/`)
 
 Production dependency audits (`npm audit --omit=dev`) report **0 known vulnerabilities** across all three packages (`comemor`, `dashboard/bridge`, and `dashboard/frontend`).
 

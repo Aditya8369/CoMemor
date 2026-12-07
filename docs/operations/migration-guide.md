@@ -1,12 +1,12 @@
 # Migration Guide
 
-> **Applies to:** CoMemor `v1.1.4`  
+> **Applies to:** CoMemor `v1.1.5`  
 > **Target Record Schema Version:** `1`  
 > **MCP Protocol Baseline:** `2024-11-05` / SDK `1.x` (`@modelcontextprotocol/sdk@1.32.2`)
 
 ---
 
-## 1. Upgrading to v1.1.4 (from v1.0.x or v1.1.0–1.1.3)
+## 1. Upgrading to v1.1.5 (from v1.0.x or v1.1.0–1.1.4)
 
 No breaking schema migration is required for `.agent-memory/records.jsonl` (`schemaVersion: 1`). Notable behavioral improvements in the `1.1.x` series:
 

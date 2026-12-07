@@ -92,7 +92,7 @@ function readBridgeVersion(): string {
       // ignore unreadable package.json candidate
     }
   }
-  return '1.1.4';
+  return '1.1.5';
 }
 
 export function buildServer(customMemoryDir?: string) {

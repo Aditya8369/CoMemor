@@ -1,6 +1,6 @@
 # MCP Host Configuration
 
-> **Applies to:** CoMemor `v1.1.4`  
+> **Applies to:** CoMemor `v1.1.5`  
 > **MCP Protocol Baseline:** `2024-11-05` / SDK `1.x` (`@modelcontextprotocol/sdk@1.32.2`, see [ADR-007](adr/ADR-007-mcp-spec-version.md))  
 > **Node.js Requirement:** `>= 22.5.0`
 

@@ -1,7 +1,7 @@
 # Architecture — CoMemor
 
-**Version:** 1.1.4  
-**Date:** 2026-12-06  
+**Version:** 1.1.5  
+**Date:** 2026-12-07  
 **Spec target:** SDK 1.x / `2024-11-05` baseline (2026-07-28 migration tracked in [ADR-007](../adr/ADR-007-mcp-spec-version.md))  
 **Status:** Authoritative — update via ADR before changing structural decisions
 

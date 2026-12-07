@@ -4,240 +4,253 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CoMemor Team Cloud Waitlist — Shared Engineering Memory for Teams</title>
+  <title>Team Cloud Waitlist — CoMemor</title>
   <meta name="description"
-    content="Join the CoMemor Team Cloud waitlist for shared, access-controlled MCP engineering memory, cross-repo fix federation, SSO, and audit exports.">
+    content="Join the CoMemor Team Cloud early-access waitlist for shared cross-engineer agent memory, central RBAC, and cloud sync. Free local OSS prototype available today via npx comemor@1.1.5.">
   <meta name="theme-color" content="#ffffff">
   <meta name="color-scheme" content="light">
-  <meta name="robots" content="index, follow">
 
   <link rel="canonical" href="https://comemor.tech/waitlist">
+  <meta name="robots" content="index, follow">
 
-  <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CoMemor">
-  <meta property="og:title" content="CoMemor Team Cloud Waitlist — Shared Engineering Memory for Teams">
+  <meta property="og:title" content="Team Cloud Waitlist — CoMemor">
   <meta property="og:description"
-    content="Join the CoMemor Team Cloud waitlist for shared, access-controlled MCP memory, cross-repo fix federation, SSO, and audit exports.">
+    content="Reserve early access to CoMemor Team Cloud: shared agent fix memory across Cursor, Claude Code, VS Code, Windsurf, and Antigravity.">
   <meta property="og:url" content="https://comemor.tech/waitlist">
   <meta property="og:image" content="https://comemor.tech/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="CoMemor Team Cloud Waitlist">
 
-  <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="CoMemor Team Cloud Waitlist — Shared Engineering Memory for Teams">
+  <meta name="twitter:title" content="Team Cloud Waitlist — CoMemor">
   <meta name="twitter:description"
-    content="Join the CoMemor Team Cloud waitlist for shared, access-controlled MCP engineering memory across repositories.">
+    content="Reserve your founding engineering team spot on CoMemor Team Cloud while running the free local OSS prototype today.">
   <meta name="twitter:image" content="https://comemor.tech/assets/og-image.png">
-  <meta name="twitter:image:alt" content="CoMemor Team Cloud Waitlist">
 
-  <!-- Favicon & Icons -->
-  <link rel="icon" type="image/png" href="assets/comemor-logo.png">
-  <link rel="apple-touch-icon" href="assets/comemor-logo.png">
+  <link rel="icon" type="image/png" href="/assets/comemor-logo.png">
+  <link rel="apple-touch-icon" href="/assets/comemor-logo.png">
 
-  <!-- Fonts & Stylesheet -->
-  <script src="assets/head.js?v=1.1.4"></script>
+  <script src="/assets/head.js?v=2.1.0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style"
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
   <link rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
     media="print" data-async-style>
   <noscript>
     <link rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
   </noscript>
-  <link rel="preload" as="style" href="assets/site.css?v=1.1.4">
-  <link rel="stylesheet" href="assets/site.css?v=1.1.4">
+  <link rel="stylesheet" href="/assets/base.css?v=2.2.0">
+  <link rel="stylesheet" href="/assets/docs.css?v=2.2.0">
 
-  <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": "CoMemor Team Cloud Waitlist",
-    "description": "Early access waitlist registration for CoMemor Team Cloud.",
-    "url": "https://comemor.tech/waitlist",
-    "publisher": {
-      "@type": "Organization",
-      "name": "CoMemor",
-      "url": "https://comemor.tech/",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://comemor.tech/assets/comemor-logo.png"
-      }
-    }
+    "description": "Early-access waitlist for CoMemor Team Cloud commercial shared engineering memory.",
+    "url": "https://comemor.tech/waitlist"
   }
   </script>
 </head>
 
 <body>
-  <a class="skip" href="#wlForm">Skip to waitlist form</a>
+  <a class="skip" href="#main">Skip to main content</a>
+  <div class="progress" id="progress" aria-hidden="true"></div>
 
-  <!-- SVG sprite -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <symbol id="i-star" viewBox="0 0 24 24">
-        <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="currentColor"
-          stroke="none" />
-      </symbol>
-      <symbol id="i-arrow" viewBox="0 0 24 24">
-        <line x1="5" y1="12" x2="19" y2="12" />
-        <polyline points="12 5 19 12 12 19" />
-      </symbol>
-      <symbol id="i-check" viewBox="0 0 24 24">
-        <polyline points="20 6 9 17 4 12" />
-      </symbol>
-    </defs>
-  </svg>
+  <div class="announce" id="announce"><b>NEW</b>CoMemor v1.1.5 is live on npm — unified CLI launcher &amp; Memory Console dashboard
+    <a href="https://www.npmjs.com/package/comemor" target="_blank" rel="noopener">Read the release →</a></div>
 
-  <!-- NAV -->
   <header class="nav" id="nav">
     <div class="wrap">
-      <a class="brand" href="./" aria-label="CoMemor home">
-        <span class="logo"><img src="assets/comemor-logo.webp" alt="CoMemor logo" width="32" height="32"
-            fetchpriority="high"></span>
-        CoMemor <span class="ver">v1.1.4</span>
+      <a class="brand" href="/" aria-label="CoMemor home">
+        <span class="logo"><img src="/assets/comemor-logo.webp" alt="CoMemor logo" width="32" height="32" fetchpriority="high"></span>
+        CoMemor <span class="ver">v1.1.5</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="./#capabilities">Capabilities</a>
-        <a href="./#tools">MCP Tools</a>
-        <a href="./#pricing">Pricing</a>
-        <a href="./#faq">FAQ</a>
-        <a href="guides/ide-setup.html">IDE Setup</a>
-        <a href="architecture.html">Architecture</a>
+        <a href="/">Home</a>
+        <a href="/guides/ide-setup.html">IDE Setup</a>
+        <a href="/architecture.html">Architecture</a>
+        <a class="on" aria-current="page" href="/waitlist">Team Cloud</a>
       </nav>
       <div class="nav-r">
         <a class="star-pill" href="https://github.com/PrasannaSaiS/CoMemor" target="_blank" rel="noopener">
-          <svg class="i">
-            <use href="#i-star" />
-          </svg><span id="gh-stars">Star</span>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="currentColor" stroke="none" /></svg><span id="gh-stars">Star</span>
         </a>
-        <a class="btn btn-dark" href="./#install">Get started <svg class="i arr" style="width:14px;height:14px">
-            <use href="#i-arrow" />
-          </svg></a>
-        <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"
-          aria-controls="mmenu"><span></span></button>
+        <a class="btn btn-dark" href="/#install">Get started <svg class="i arr" style="width:14px;height:14px" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg></a>
+        <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mmenu"><span></span></button>
       </div>
     </div>
   </header>
 
-  <div class="mobile-menu" id="mmenu">
-    <a class="ml" href="./#capabilities">Capabilities</a>
-    <a class="ml" href="./#tools">MCP Tools</a>
-    <a class="ml" href="./#pricing">Pricing</a>
-    <a class="ml" href="./#faq">FAQ</a>
-    <a class="ml" href="guides/ide-setup.html">IDE Setup Guide</a>
-    <a class="ml" href="architecture.html">Architecture Deep Dive</a>
-    <a class="btn btn-dark btn-lg" href="./#install" style="align-self:flex-start">Get started</a>
+  <div class="mobile-menu" id="mmenu" aria-label="Mobile navigation">
+    <a class="ml" href="/">Home</a>
+    <a class="ml" href="/guides/ide-setup.html">IDE Setup</a>
+    <a class="ml" href="/architecture.html">Architecture</a>
+    <a class="ml" aria-current="page" href="/waitlist">Team Cloud</a>
+    <a class="btn btn-dark btn-lg" href="/#install" style="align-self:flex-start;margin-top:18px">Get started</a>
   </div>
 
   <main id="main">
-    <section class="wl-page" id="team-cloud-waitlist" aria-labelledby="wlTitle">
+    <section class="wl-page">
       <div class="wrap wl-page-grid">
         <div class="wl-page-copy">
-          <span class="wl-eyebrow"><i></i>Team Cloud · Waitlist open</span>
-          <h1>Shared memory for your engineering team.</h1>
-          <p class="lead">Keep the open-source local MCP engine you already run—and sync verified fixes across
-            teammates and repositories with strict access controls, redaction guarantees, and audit logs.</p>
-          <ul class="wl-perks">
-            <li><svg class="i">
-                <use href="#i-check" />
-              </svg><span><strong>Shared, access-controlled memory</strong> — stop teammates from debugging the same
-                failure twice.</span></li>
-            <li><svg class="i">
-                <use href="#i-check" />
-              </svg><span><strong>Cross-repo fix federation</strong> — share verified compiler, dependency, and CI
-                fixes across services.</span></li>
-            <li><svg class="i">
-                <use href="#i-check" />
-              </svg><span><strong>SSO, audit exports &amp; retention</strong> — full governance over stored memory and
-                human-in-the-loop approvals.</span></li>
-            <li><svg class="i">
-                <use href="#i-check" />
-              </svg><span><strong>Zero-trust design</strong> — secrets stripped before sync, non-executing MCP policy
-                preserved.</span></li>
-          </ul>
+          <div class="eyebrow"><i></i> Commercial Plan &middot; Early Access</div>
+          <h1>Stop one engineer&rsquo;s 40-minute debug from happening ten times.</h1>
+          <p class="wl-page-lead">
+            The local open-source prototype (<code>npx comemor@1.1.5</code>) keeps one machine fast for free.
+            <strong>CoMemor Team Cloud</strong> brings shared verified fixes, organization RBAC, and CI/PR ingestion to
+            your entire engineering team.
+          </p>
+
+          <div class="wl-trust-strip">
+            <div class="wl-trust-item">
+              <span class="wl-trust-dot">&#10003;</span>
+              <span><strong>Local redaction before upload:</strong> secrets &amp; high-entropy tokens are stripped on
+                your machine prior to TLS sync.</span>
+            </div>
+            <div class="wl-trust-item">
+              <span class="wl-trust-dot">&#10003;</span>
+              <span><strong>Zero training &amp; tenant isolation:</strong> your stack traces and commands never train
+                external or foundation models.</span>
+            </div>
+            <div class="wl-trust-item">
+              <span class="wl-trust-dot">&#10003;</span>
+              <span><strong>1-click cryptographic purge:</strong> export or permanently wipe organization records
+                whenever required.</span>
+            </div>
+          </div>
+
+          <div class="wl-page-cards">
+            <div class="wl-page-mini">
+              <strong>Cross-Engineer Instant Sync</strong>
+              <span>Verified fixes rank across teammates in real time without manual JSONL Git conflicts.</span>
+            </div>
+            <div class="wl-page-mini">
+              <strong>Founding Cohort Lock</strong>
+              <span>Early waitlist teams receive direct engineering onboarding and discounted launch pricing.</span>
+            </div>
+            <div class="wl-page-mini">
+              <strong>Shared Policy &amp; Quarantine</strong>
+              <span>Review flagged commands centrally before any member&rsquo;s agent can retrieve them.</span>
+            </div>
+            <div class="wl-page-mini">
+              <strong>Use Local OSS Today</strong>
+              <span>Zero lock-in: evaluate <code>npx comemor@1.1.5</code> locally right now under GPL-3.0-only.</span>
+            </div>
+          </div>
+
           <div class="wl-page-links">
-            <a href="./#pricing">Compare Open Source vs. Team Cloud</a>
-            <a href="https://github.com/PrasannaSaiS/CoMemor/issues" target="_blank" rel="noopener">Discuss on GitHub
-              Issues</a>
+            <a class="btn btn-line" href="/guides/ide-setup.html">Run Free Local Prototype (5 min)</a>
+            <a class="btn btn-ghost" href="/docs/threat-model.html">Security &amp; Threat Model</a>
           </div>
         </div>
 
-        <div class="wl-card wl-inline" id="wlCard">
-          <div class="wl-head">
-            <span class="wl-eyebrow"><i></i>Early access</span>
-            <h2 id="wlTitle">Join the Team Cloud waitlist</h2>
-          </div>
-          <p class="wl-lead">Tell us a little about your setup and we'll email you when Team Cloud is ready for your
-            team.</p>
-          <form class="wl-form" id="wlForm" novalidate>
-            <div class="wl-row">
-              <div class="wl-field">
-                <label for="wlFirstName">First name</label>
-                <input id="wlFirstName" name="firstName" type="text" autocomplete="given-name" placeholder="Jane"
-                  maxlength="100" required>
-                <span class="wl-err" id="wlFirstNameErr" role="alert"></span>
+        <div class="wl-inline" id="team-cloud-waitlist">
+          <div class="wl-card" id="wlCard">
+            <div class="wl-head">
+              <span class="wl-eyebrow">Team Cloud &middot; Paid Cohort Waitlist</span>
+              <h3>Reserve your team&rsquo;s cohort slot</h3>
+              <p class="wl-lead">Tell us your team size and primary MCP host so we prioritize matching adapters.</p>
+            </div>
+
+            <form class="wl-form" id="wlForm" novalidate>
+              <div class="wl-row">
+                <div class="wl-field">
+                  <label for="wlFirstName">First name <span class="req">*</span></label>
+                  <input id="wlFirstName" name="firstName" type="text" autocomplete="given-name" placeholder="Jane"
+                    required>
+                  <span class="wl-err" id="wlFirstNameErr" role="alert"></span>
+                </div>
+                <div class="wl-field">
+                  <label for="wlLastName">Last name <span class="req">*</span></label>
+                  <input id="wlLastName" name="lastName" type="text" autocomplete="family-name" placeholder="Doe"
+                    required>
+                  <span class="wl-err" id="wlLastNameErr" role="alert"></span>
+                </div>
               </div>
+
               <div class="wl-field">
-                <label for="wlLastName">Last name</label>
-                <input id="wlLastName" name="lastName" type="text" autocomplete="family-name" placeholder="Doe"
-                  maxlength="100" required>
-                <span class="wl-err" id="wlLastNameErr" role="alert"></span>
+                <label for="wlEmail">Work email <span class="req">*</span></label>
+                <input id="wlEmail" name="email" type="email" autocomplete="email" placeholder="jane@company.com"
+                  required>
+                <span class="wl-err" id="wlEmailErr" role="alert"></span>
               </div>
-            </div>
-            <div class="wl-field">
-              <label for="wlEmail">Work email</label>
-              <input id="wlEmail" name="email" type="email" inputmode="email" autocomplete="email"
-                placeholder="you@company.com" maxlength="254" required>
-              <span class="wl-err" id="wlEmailErr" role="alert"></span>
-            </div>
-            <div class="wl-field">
-              <label for="wlTeam">Team size</label>
-              <select id="wlTeam" name="teamSize" required>
-                <option value="" disabled selected>Select team size</option>
-                <option value="1">Just me</option>
-                <option value="2-5">2–5 engineers</option>
-                <option value="6-20">6–20 engineers</option>
-                <option value="21-100">21–100 engineers</option>
-                <option value="100+">100+ engineers</option>
-              </select>
-              <span class="wl-err" id="wlTeamErr" role="alert"></span>
-            </div>
-            <div class="wl-field">
-              <label for="wlHost">Primary AI coding host</label>
-              <select id="wlHost" name="primaryHost" required>
-                <option value="" disabled selected>Select your main host</option>
-                <option value="antigravity">Google Antigravity</option>
-                <option value="claude">Claude Desktop &amp; Code</option>
-                <option value="cursor">Cursor</option>
-                <option value="windsurf">Windsurf</option>
-                <option value="vscode">VS Code + Copilot</option>
-                <option value="other">Other</option>
-              </select>
-              <span class="wl-err" id="wlHostErr" role="alert"></span>
-            </div>
-            <!-- honeypot: real users never see or fill this -->
-            <div class="wl-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" id="wlHp"
-                  tabindex="-1" autocomplete="off"></label></div>
-            <div class="wl-status err" id="wlStatus" role="alert"></div>
-            <button class="btn btn-dark btn-lg wl-submit" type="submit" id="wlSubmit">Join the waitlist</button>
-          </form>
-          <p class="wl-fine">No spam. Just a heads-up when Team Cloud launches. See our <a href="privacy-policy">Privacy
-              Policy</a>.</p>
-          <div class="wl-ok" id="wlOk" role="status" aria-live="polite">
-            <div class="tick"><svg viewBox="0 0 24 24">
-                <polyline points="20 6 9 17 4 12" />
-              </svg></div>
-            <h2>You're on the list.</h2>
-            <p>Thanks for joining. We'll email you as soon as Team Cloud is ready.</p>
-            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-              <a class="btn btn-dark btn-lg" href="./">Back to CoMemor</a>
-              <button class="btn btn-line btn-lg" type="button" id="wlDone">Submit another</button>
+
+              <div class="wl-row">
+                <div class="wl-field">
+                  <label for="wlTeam">Engineering team size <span class="req">*</span></label>
+                  <select id="wlTeam" name="teamSize" required>
+                    <option value="">Select team size</option>
+                    <option value="1-5 engineers">1&ndash;5 engineers</option>
+                    <option value="6-20 engineers">6&ndash;20 engineers</option>
+                    <option value="21-50 engineers">21&ndash;50 engineers</option>
+                    <option value="50+ engineers">50+ engineers</option>
+                  </select>
+                  <span class="wl-err" id="wlTeamErr" role="alert"></span>
+                </div>
+                <div class="wl-field">
+                  <label for="wlHost">Primary MCP client <span class="req">*</span></label>
+                  <select id="wlHost" name="primaryHost" required>
+                    <option value="">Select client</option>
+                    <option value="Cursor">Cursor</option>
+                    <option value="Claude Code">Claude Code</option>
+                    <option value="Claude Desktop">Claude Desktop</option>
+                    <option value="VS Code / Copilot">VS Code / Copilot</option>
+                    <option value="Windsurf">Windsurf</option>
+                    <option value="Google Antigravity">Google Antigravity</option>
+                    <option value="Other MCP Client">Other MCP Client</option>
+                  </select>
+                  <span class="wl-err" id="wlHostErr" role="alert"></span>
+                </div>
+              </div>
+
+              <div class="wl-hp" aria-hidden="true">
+                <label for="wlHp">Leave empty</label>
+                <input id="wlHp" name="website" type="text" tabindex="-1" autocomplete="off">
+              </div>
+
+              <div class="wl-status" id="wlStatus" role="alert"></div>
+
+              <button class="btn btn-blue btn-lg wl-submit" id="wlSubmit" type="submit">Join Team Cloud
+                Waitlist</button>
+              <p class="wl-fine">
+                Only used for Team Cloud onboarding and launch updates. Read our <a href="/privacy-policy">Privacy
+                  Policy</a>.
+              </p>
+            </form>
+
+            <div class="wl-ok" id="wlOk">
+              <div class="wl-ok-head">
+                <div class="wl-ok-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </div>
+                <h3 id="wlOkTitle">You&rsquo;re on the list.</h3>
+              </div>
+              <p id="wlOkDesc">
+                Your team is queued for CoMemor Team Cloud early access. Start running the free local prototype right
+                now:
+              </p>
+              <div class="wl-ok-next">
+                <strong id="wlOkHostLabel">Recommended setup:</strong>
+                <div class="wl-ok-cmd">
+                  <span id="wlOkCmd">npx -y comemor@1.1.5</span>
+                  <button class="code-copy-btn" id="wlOkCopyCmd" type="button">Copy</button>
+                </div>
+              </div>
+              <div class="wl-ok-actions">
+                <button class="btn btn-line btn-sm" id="wlOkCopySlack" type="button">Copy Slack note for team</button>
+                <a class="btn btn-ghost btn-sm" href="/guides/ide-setup.html">Full IDE Setup</a>
+                <button class="btn btn-primary btn-sm" id="wlDone" type="button">Add another teammate</button>
+              </div>
             </div>
           </div>
         </div>
@@ -245,54 +258,58 @@
     </section>
   </main>
 
-  <footer>
+  <footer class="site-footer">
     <div class="wrap">
-      <div class="foot">
-        <div>
-          <a class="brand" href="./">
-            <span class="logo"><img src="assets/comemor-logo.webp" alt="CoMemor logo" width="32" height="32"
-                loading="lazy"></span>
-            CoMemor
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="/">
+            <span class="logo"><img src="/assets/comemor-logo.webp" alt="CoMemor logo" width="26" height="26"></span>
+            CoMemor <span class="ver">v1.1.5</span>
           </a>
-          <p>Persistent engineering memory for AI coding agents.</p>
+          <p>Persistent engineering memory for AI coding agents. Free local OSS prototype (GPL-3.0-only) + Team Cloud
+            waitlist.</p>
         </div>
-        <div class="cols">
-          <div>
-            <h2>Product</h2>
-            <a href="./#capabilities">Capabilities</a>
-            <a href="./#tools">MCP Tools</a>
-            <a href="./#pricing">Pricing</a>
-            <a href="waitlist">Team Cloud Waitlist</a>
-            <a href="./#faq">FAQ</a>
-          </div>
-          <div>
-            <h2>Guides &amp; Docs</h2>
-            <a href="guides/ide-setup.html">IDE Setup Guide</a>
-            <a href="docs/cursor-mcp-setup.html">Cursor MCP Setup</a>
-            <a href="docs/claude-code-setup.html">Claude Code Setup</a>
-            <a href="architecture.html">Architecture Deep Dive</a>
-            <a href="docs/threat-model.html">Security &amp; Threat Model</a>
-          </div>
-          <div>
-            <h2>Community &amp; Legal</h2>
-            <a href="https://github.com/PrasannaSaiS/CoMemor" target="_blank" rel="noopener">GitHub Repository</a>
-            <a href="https://www.npmjs.com/package/comemor" target="_blank" rel="noopener">npm Package</a>
-            <a href="privacy-policy">Privacy Policy</a>
-            <a href="llms.txt">llms.txt</a>
-            <a href="https://github.com/PrasannaSaiS/CoMemor/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0
-              License</a>
-          </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="/#how">How it works</a>
+          <a href="/#cost">Cost &amp; ROI Calculator</a>
+          <a href="/#trust">Trust &amp; Console</a>
+          <a href="/#pricing">Prototype vs Team Cloud</a>
+          <a href="/waitlist">Join Team Waitlist</a>
+        </div>
+        <div class="footer-col">
+          <h4>Documentation</h4>
+          <a href="/guides/ide-setup.html">IDE Setup Guide</a>
+          <a href="/docs/cursor-mcp-setup.html">Cursor MCP Setup</a>
+          <a href="/docs/claude-code-setup.html">Claude Code Setup</a>
+          <a href="/architecture.html">Architecture</a>
+          <a href="/docs/threat-model.html">Threat Model</a>
+        </div>
+        <div class="footer-col">
+          <h4>Project &amp; Legal</h4>
+          <a href="https://github.com/PrasannaSaiS/CoMemor" target="_blank" rel="noopener">GitHub Repository</a>
+          <a href="https://www.npmjs.com/package/comemor" target="_blank" rel="noopener">npm Package</a>
+          <a href="https://github.com/PrasannaSaiS/CoMemor/issues" target="_blank" rel="noopener">Roadmap &amp;
+            Issues</a>
+          <a href="/privacy-policy">Privacy Policy</a>
+          <a href="/llms.txt">LLMs.txt</a>
         </div>
       </div>
-      <div class="legal">
-        <span>© <span id="yr">2026</span> CoMemor · Open source under GPL-3.0-only · <a href="privacy-policy"
-            style="color:inherit;text-decoration:underline">Privacy Policy</a></span>
-        <span>Built in the open, for agents that remember.</span>
+      <div class="footer-bottom">
+        <span>&copy; <span id="yr">2026</span> CoMemor &middot; Free Local Prototype (GPL-3.0-only) &middot; Team Cloud
+          Waitlist Open</span>
+        <div class="footer-bottom-links">
+          <a href="/privacy-policy">Privacy</a>
+          <a href="/docs/threat-model.html">Security</a>
+          <a href="/waitlist">Waitlist</a>
+        </div>
       </div>
     </div>
+    <div class="footer-mark" aria-hidden="true">CoMemor</div>
   </footer>
 
-  <script defer src="assets/main.js?v=1.1.4"></script>
+  <script defer src="/assets/shell.js?v=2.2.0"></script>
+  <script defer src="/assets/main.js?v=2.2.0"></script>
 </body>
 
 </html>
