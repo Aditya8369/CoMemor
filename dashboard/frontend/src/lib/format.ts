@@ -98,3 +98,93 @@ export function describeVerification(status: string | null | undefined): {
       return { label: 'Unverified', tone: 'neutral' };
   }
 }
+
+export interface GitBranchDisplay {
+  label: string;
+  rawBranch: string | null;
+  isDetached: boolean;
+  isMissing: boolean;
+}
+
+/**
+ * Formats Git branch provenance for display, gracefully handling missing
+ * branch metadata (non-git directories) and detached HEAD states.
+ */
+export function formatGitBranch(
+  provenance?: { branch?: string | null; gitBranch?: string | null } | null,
+): GitBranchDisplay {
+  const primary = provenance?.branch?.trim();
+  const fallback = provenance?.gitBranch?.trim();
+  const raw = primary || fallback || '';
+  if (!raw) {
+    return {
+      label: 'No branch',
+      rawBranch: null,
+      isDetached: false,
+      isMissing: true,
+    };
+  }
+  if (raw === 'HEAD') {
+    return {
+      label: 'HEAD (detached)',
+      rawBranch: raw,
+      isDetached: true,
+      isMissing: false,
+    };
+  }
+  return {
+    label: raw,
+    rawBranch: raw,
+    isDetached: false,
+    isMissing: false,
+  };
+}
+
+export interface WilsonConfidenceDisplay {
+  percent: string;
+  context: string;
+  hasData: boolean;
+  isSparse: boolean;
+}
+
+/**
+ * Formats Wilson 95% lower-bound confidence along with sample-size context so
+ * zero-outcome and sparse-sample records are not misread.
+ */
+export function formatWilsonConfidence(
+  wilsonLowerBound: number | null | undefined,
+  attemptCount?: number,
+  successCount?: number,
+): WilsonConfidenceDisplay {
+  if (
+    wilsonLowerBound === null ||
+    wilsonLowerBound === undefined ||
+    Number.isNaN(wilsonLowerBound)
+  ) {
+    return {
+      percent: '—',
+      context: 'No outcomes yet',
+      hasData: false,
+      isSparse: false,
+    };
+  }
+  const percent = formatPercent(wilsonLowerBound, 1);
+  if (typeof attemptCount === 'number' && attemptCount > 0) {
+    const successes = typeof successCount === 'number' ? successCount : 0;
+    const isSparse = attemptCount < 5;
+    return {
+      percent,
+      context: isSparse
+        ? `${String(successes)}/${String(attemptCount)} (sparse)`
+        : `${String(successes)}/${String(attemptCount)} passed`,
+      hasData: true,
+      isSparse,
+    };
+  }
+  return {
+    percent,
+    context: 'Reported',
+    hasData: true,
+    isSparse: false,
+  };
+}

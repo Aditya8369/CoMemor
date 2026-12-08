@@ -354,6 +354,10 @@ describe('Dashboard Process Isolation & Security Invariants', () => {
     expect(list.length).toBe(1);
     expect(list[0]?.verificationStatus).toBe('verified_success');
     expect(list[0]?.wilsonLowerBound).toBeGreaterThan(0);
+    expect(list[0]?.verificationAttempts).toBe(1);
+    expect(list[0]?.verificationSuccesses).toBe(1);
+    expect(list[0]?.verificationFailures).toBe(0);
+    expect((list[0]?.provenance as { branch?: string }).branch).toBe('feat/fix');
 
     const detail = storage.getRecordById('rec_bridge_test') as {
       commandFamily: string;

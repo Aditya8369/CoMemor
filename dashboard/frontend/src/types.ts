@@ -25,6 +25,9 @@ export interface MemoryRecordSummary {
   isQuarantined: boolean;
   wilsonLowerBound: number | null;
   verificationStatus: string;
+  verificationAttempts?: number;
+  verificationSuccesses?: number;
+  verificationFailures?: number;
   fixExplanation: string;
   fixCommands: string[];
   poisoningFlag: {
