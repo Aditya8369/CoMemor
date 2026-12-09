@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 

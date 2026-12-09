@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Integration tests for the CoMemor Team Cloud waitlist Worker & frontend pages.
  */

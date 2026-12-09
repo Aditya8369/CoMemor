@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Integration tests for Dashboard Bridge static asset serving, SPA fallback,
  * API routing precedence, and missing-asset 404 behavior.

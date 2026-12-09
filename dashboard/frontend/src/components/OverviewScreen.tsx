@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 import { type ReactNode } from 'react';
 import { AlertTriangle, ClipboardCheck, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { BridgeHealth, LogEvent, MemoryRecordSummary, MemoryStats } from '../types.js';

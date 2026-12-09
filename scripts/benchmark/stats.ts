@@ -1,4 +1,8 @@
-﻿/**
+﻿// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
+/**
  * Statistics helpers for Phase 8 evaluation harness.
  *
  * Implements Wilcoxon signed-rank test and effect size (r = Z/sqrt(N)).

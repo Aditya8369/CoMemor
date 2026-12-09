@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* CoMemor Shared Chrome & Subpage Smooth Scroll — shell.js (v2.2.0)
    Runs across subpages for identical nav parity, GitHub stars formatting, copy buttons, reveals, and smooth anchor stopping. */
 (function () {

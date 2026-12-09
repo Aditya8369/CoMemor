@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Security & Isolation Test Suite for Dashboard Bridge.
  * Phase 6 — CoMemor.

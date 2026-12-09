@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Phase 5 — Persisted-Retrieval Poisoning Red-Team Test Suite.
  *

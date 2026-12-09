@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Phase 5 — Documentation consistency tests.
  * Verifies that key source files do not contain forbidden language,

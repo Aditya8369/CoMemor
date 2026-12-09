@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Info, Search } from 'lucide-react';
 import type { ExplainabilityCandidate, ExplainabilityData, FullMemoryRecord } from '../types.js';

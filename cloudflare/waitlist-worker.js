@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 const ALLOWED_ORIGINS = new Set([
   'https://comemor.tech',
   'https://www.comemor.tech'

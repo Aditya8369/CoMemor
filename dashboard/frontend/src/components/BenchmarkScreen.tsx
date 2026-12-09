@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BarChart3, Info } from 'lucide-react';
 import type { BenchmarkResult } from '../lib/benchmark.js';

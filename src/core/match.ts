@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Match Engine: Exact and conservative fuzzy retrieval with explainability.
  * Phase 3 implementation.

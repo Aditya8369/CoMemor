@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Log tailing utility for Server-Sent Events (SSE) live feed.
  * Watches .agent-memory/logs.jsonl and streams structured JSON events.

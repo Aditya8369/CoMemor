@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Phase 4 risk-semantics tests for CommandPolicyEngine.
  * Covers: context-aware risk levels, riskReasons, no "sandboxed"/"safe to execute" language.

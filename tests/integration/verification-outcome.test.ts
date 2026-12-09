@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Integration tests for the record_verification_outcome MCP tool (Phase 1 / F-01 + C-01).
  *

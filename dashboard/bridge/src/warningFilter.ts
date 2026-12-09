@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Targeted SQLite ExperimentalWarning filter for the standalone dashboard bridge.
  * Preserves all non-SQLite Node.js warnings and shows SQLite notice in verbose mode.

@@ -1,4 +1,8 @@
-﻿/**
+﻿// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
+/**
  * Scripted deterministic failure scenarios for Phase 8.
  * Each fixture has a known failure, known fix, and a correct resolution label.
  * Deterministic — no LLM calls. The "agent" is simulated by the memory retrieval system.

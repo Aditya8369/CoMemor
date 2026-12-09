@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Prasanna Sai S
+ *
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
 /* CoMemor home page — home.css (loaded only by index.html; site.css is untouched for other pages) */
 :root {
   --bg: #fff;

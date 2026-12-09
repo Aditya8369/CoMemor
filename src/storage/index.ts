@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * SQLite as rebuildable secondary index using node:sqlite DatabaseSync with FTS5.
  * ADR-003 compliant.

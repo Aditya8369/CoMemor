@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * MCP Server entry point - CoMemor.
  * SDK: @modelcontextprotocol/sdk@1.32.2

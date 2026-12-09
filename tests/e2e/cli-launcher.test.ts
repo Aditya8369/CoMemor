@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * End-to-End Validation Suite for CoMemor CLI Startup, Dashboard Launcher,
  * MCP Stdio Protocol Purity, Port Conflicts, Workspace Deduplication, and Shutdown.

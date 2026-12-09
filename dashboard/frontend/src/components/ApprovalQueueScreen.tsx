@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ClipboardCheck, ShieldAlert } from 'lucide-react';
 import type { PendingApproval } from '../types.js';

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Unit tests for environment.ts — Phase 4 (F-05).
  * Covers: package manager inference from command, package.json field, lockfiles,

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Retrieval Benchmark: Measures exact and fuzzy retrieval latency at 100, 1,000, and 10,000 records.
  */

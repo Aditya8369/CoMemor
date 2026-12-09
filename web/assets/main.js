@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* CoMemor Waitlist Modal & Direct Page Controller — main.js (v2.1.0)
    Handles both #wlDialog (home) and inline #wlCard (/waitlist) while keeping Cloudflare Worker payload parity. */
 (function () {

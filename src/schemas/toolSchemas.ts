@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * JSON Schema definitions for CoMemor tools.
  * Conforms to JSON Schema Draft-07 / MCP specification.

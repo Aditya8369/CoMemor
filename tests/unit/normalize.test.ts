@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 import { describe, it, expect } from 'vitest';
 import { normalizeOutput, CURRENT_NORMALIZER_VERSION } from '../../src/core/normalize.js';
 

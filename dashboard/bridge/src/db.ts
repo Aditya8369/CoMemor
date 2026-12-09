@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Read-only SQLite database and JSONL storage reader for Dashboard Bridge.
  * Hard invariant: Opened in readOnly mode. No commands or shell executions.

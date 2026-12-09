@@ -1,4 +1,8 @@
-﻿/**
+﻿// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
+/**
  * Phase 8 Evaluation Harness
  *
  * Deterministic benchmark — no LLM calls. The "agent" is the memory retrieval system.

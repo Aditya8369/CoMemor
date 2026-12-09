@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Staleness Evaluation and Wilson Score Lower Bound.
  * Phase 4 implementation.

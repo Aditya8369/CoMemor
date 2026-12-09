@@ -1,0 +1,39 @@
+version = 1
+
+# Non-code documentation, configuration, assets, and metadata files
+[[annotations]]
+path = [
+  "*.md",
+  "**/*.md",
+  "*.json",
+  "**/*.json",
+  "*.jsonc",
+  "*.txt",
+  "**/*.txt",
+  "*.xml",
+  "**/*.xml",
+  "*.png",
+  "**/*.png",
+  "*.webp",
+  "**/*.webp",
+  "*.jpg",
+  "**/*.jpg",
+  "LICENSE",
+  ".gitignore",
+  ".prettierignore",
+  ".gitattributes",
+  ".prettierrc.json",
+  "web/CNAME",
+  "web/_headers",
+  "web/_redirects",
+  "web/googlea2b88911026fc0f3.html",
+]
+SPDX-FileCopyrightText = "2026 Prasanna Sai S"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+# CLA.md contains the Harmony Individual CLA template (CC-BY-3.0)
+[[annotations]]
+path = "CLA.md"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Prasanna Sai S; Harmony Combined Contributor Agreement Template v1.0"
+SPDX-License-Identifier = "CC-BY-3.0"

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
 /**
  * Structured JSON Logger for CoMemor.
  * Directs logs to stderr AND .agent-memory/logs.jsonl.
