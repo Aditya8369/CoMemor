@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Prasanna Sai S
+// SPDX-FileCopyrightText: 2026 Prasanna Sai S and CoMemor contributors
 //
 // SPDX-License-Identifier: GPL-3.0-only
 

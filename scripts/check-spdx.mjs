@@ -15,7 +15,10 @@ const EXCLUDED_PATH_RE =
   /(^|\/)(node_modules|dist|build|dist-benchmark|coverage|\.git|\.agent-memory)\/|\.min\.(js|css)$|\.d\.ts$/;
 
 const REQUIRED_LICENSE = 'SPDX-License-Identifier' + ': GPL-3.0-only';
-const REQUIRED_COPYRIGHT = 'SPDX-FileCopyrightText' + ': 2026 Prasanna Sai S';
+const ALLOWED_COPYRIGHTS = [
+  'SPDX-FileCopyrightText' + ': 2026 Prasanna Sai S and CoMemor contributors',
+  'SPDX-FileCopyrightText' + ': 2026 Prasanna Sai S',
+];
 
 const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
   .split('\0')
@@ -31,7 +34,7 @@ for (const relPath of tracked) {
   checked += 1;
   const head = fs.readFileSync(relPath, 'utf8').slice(0, 2048);
   const hasLicense = head.includes(REQUIRED_LICENSE);
-  const hasCopyright = head.includes(REQUIRED_COPYRIGHT);
+  const hasCopyright = ALLOWED_COPYRIGHTS.some((c) => head.includes(c));
 
   if (!hasLicense || !hasCopyright) {
     missing.push({

@@ -31,6 +31,18 @@ path = [
 SPDX-FileCopyrightText = "2026 Prasanna Sai S"
 SPDX-License-Identifier = "GPL-3.0-only"
 
+# Non-code files touched by outside contributors
+[[annotations]]
+path = [
+  "package-lock.json",
+  "dashboard/bridge/package-lock.json",
+  "dashboard/frontend/package-lock.json",
+  "dashboard/frontend/package.json",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Prasanna Sai S and CoMemor contributors"
+SPDX-License-Identifier = "GPL-3.0-only"
+
 # CLA.md contains the Harmony Individual CLA template (CC-BY-3.0)
 [[annotations]]
 path = "CLA.md"
