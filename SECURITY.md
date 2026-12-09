@@ -16,7 +16,7 @@ We provide security updates and patches for the following versions:
 
 If you believe you have discovered a security vulnerability in `CoMemor`, please do **not** open a public issue. Disclose responsibly through one of the following channels:
 
-* **GitHub Security Advisory:** Submit a private vulnerability report via the [Security Advisories](https://github.com/PrasannaSaiS/CoMemor/security/advisories) tab.
+* **GitHub Security Advisory:** Submit a private vulnerability report via the [Security Advisories](https://github.com/CoMemor/CoMemor/security/advisories) tab.
 * **Direct Email:** Contact the maintainer at `prasannas1104@gmail.com` with details, proof-of-concept steps, and environment information.
 
 ### Response SLA & Timeline Commitments

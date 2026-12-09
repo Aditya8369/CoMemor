@@ -84,7 +84,7 @@ npx comemor
 
 Or build from source:
 ```bash
-git clone https://github.com/PrasannaSaiS/CoMemor.git
+git clone https://github.com/CoMemor/CoMemor.git
 cd CoMemor
 npm install
 npm run build:all

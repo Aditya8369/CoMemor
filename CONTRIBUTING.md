@@ -12,7 +12,7 @@ Thank you for your interest in contributing to `CoMemor`! This project provides 
 
 ```bash
 # Clone the repository
-git clone https://github.com/PrasannaSaiS/CoMemor.git
+git clone https://github.com/CoMemor/CoMemor.git
 cd CoMemor
 
 # Install dependencies

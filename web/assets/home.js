@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var qa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var CONFIG = { githubRepo: 'PrasannaSaiS/CoMemor' };
+  var CONFIG = { githubRepo: 'CoMemor/CoMemor' };
 
   /* ---------- tiny helpers ---------- */
   function copyText(text, btn) {

@@ -7,7 +7,7 @@
   "author": "Prasanna Sai",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PrasannaSaiS/CoMemor.git",
+    "url": "git+https://github.com/CoMemor/CoMemor.git",
     "directory": "dashboard/bridge"
   },
   "engines": {

@@ -127,7 +127,7 @@
   /* ---------- GitHub Stars Live Count (matches index.html format: Star · X) ---------- */
   const starEl = $('#gh-stars');
   if (starEl) {
-    fetch('https://api.github.com/repos/PrasannaSaiS/CoMemor')
+    fetch('https://api.github.com/repos/CoMemor/CoMemor')
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         if (d && typeof d.stargazers_count === 'number') {

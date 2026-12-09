@@ -19,13 +19,13 @@
     "mcp-server",
     "agent-memory"
   ],
-  "homepage": "https://github.com/PrasannaSaiS/CoMemor#readme",
+  "homepage": "https://github.com/CoMemor/CoMemor#readme",
   "bugs": {
-    "url": "https://github.com/PrasannaSaiS/CoMemor/issues"
+    "url": "https://github.com/CoMemor/CoMemor/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PrasannaSaiS/CoMemor.git"
+    "url": "git+https://github.com/CoMemor/CoMemor.git"
   },
   "license": "GPL-3.0-only",
   "author": "Prasanna Sai",

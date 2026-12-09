@@ -175,7 +175,7 @@ describe('Team Cloud Waitlist Worker & Web Assets', () => {
 
     expect(indexHtml).toContain('id="pricing"');
     expect(indexHtml).toContain('id="team-cloud-waitlist"');
-    expect(indexHtml).toContain('https://github.com/PrasannaSaiS/CoMemor/issues');
+    expect(indexHtml).toContain('https://github.com/CoMemor/CoMemor/issues');
 
     expect(mainJs).toContain('firstName');
     expect(mainJs).toContain('lastName');

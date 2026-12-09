@@ -29,13 +29,13 @@ jobs:
         with:
           path-to-signatures: 'signatures/cla.json'
           branch: 'cla-signatures'
-          path-to-document: 'https://github.com/PrasannaSaiS/CoMemor/blob/main/CLA.md'
+          path-to-document: 'https://github.com/CoMemor/CoMemor/blob/main/CLA.md'
           allowlist: 'PrasannaSaiS,dependabot[bot],github-actions[bot]'
           custom-pr-sign-comment: 'I have read the CLA Document and I hereby sign the CLA'
           custom-notsigned-prcomment: >-
             Thank you for your submission! Before we can accept your contribution, we ask that $you read and sign the
-            [CoMemor Individual Contributor License Agreement (CLA)](https://github.com/PrasannaSaiS/CoMemor/blob/main/CLA.md).
-            The open-source pledge in [CONTRIBUTING.md](https://github.com/PrasannaSaiS/CoMemor/blob/main/CONTRIBUTING.md#our-pledge)
+            [CoMemor Individual Contributor License Agreement (CLA)](https://github.com/CoMemor/CoMemor/blob/main/CLA.md).
+            The open-source pledge in [CONTRIBUTING.md](https://github.com/CoMemor/CoMemor/blob/main/CONTRIBUTING.md#our-pledge)
             applies to all contributions.<br/><br/>Please sign by commenting the exact phrase:
             `I have read the CLA Document and I hereby sign the CLA`
           lock-pullrequest-aftermerge: true
