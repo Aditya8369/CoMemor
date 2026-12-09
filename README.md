@@ -13,6 +13,11 @@
 
 AI coding agents repeatedly investigate the same build failures, TypeScript errors, and dependency conflicts they've already solved before — in the same repository, session after session. Each incident costs debugging time and tool calls that could be avoided.
 
+<figure align="center">
+  <img width="1040" alt="CoMemor Interactive CLI View" src="docs/images/cli-view.png" />
+  <figcaption><b>Figure 1:</b> CoMemor Interactive CLI &amp; REPL View (<code>npx comemor</code>) - Demo</figcaption>
+</figure>
+
 ## How CoMemor works
 
 CoMemor is an **MCP (Model Context Protocol) server** that gives your AI agent a persistent, repository-scoped memory of engineering failures and their resolutions.
@@ -28,11 +33,6 @@ CoMemor stores repository-specific engineering failures and their resolutions, t
 **CoMemor never executes commands.** `verify_fix` validates a proposed command against a safety policy and returns a structured proposal. All execution decisions remain with the host IDE or agent under its own confirmation mechanism.
 
 ---
-
-<figure align="center">
-  <img width="1040" alt="CoMemor Interactive CLI View" src="docs/images/cli-view.png" />
-  <figcaption><b>Figure 1:</b> CoMemor Interactive CLI &amp; REPL View (<code>npx comemor</code>) - Demo</figcaption>
-</figure>
 
 <figure align="center">
   <img width="1821" alt="CoMemor Memory Console Dashboard" src="docs/images/dashboard-console.jpg" />
