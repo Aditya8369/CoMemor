@@ -64,3 +64,35 @@ Individual commands:
 2. **Never Weaken Assertions:** Do not weaken test assertions or remove test cases to make CI pass. If a test fails, resolve the root cause.
 3. **Commit Messages:** Follow [Conventional Commits](https://www.conventionalcommits.org/) (e.g. `feat:`, `fix:`, `docs:`, `security:`, `test:`).
 4. **Documentation:** If modifying schemas, tools, or policy engines, update the corresponding documentation in `docs/` and `CHANGELOG.md`.
+
+---
+
+## 5. Contributor License Agreement
+
+All outside contributors must sign the [CoMemor Individual Contributor License Agreement (CLA)](CLA.md) before any pull request can be merged. (The repository owner `PrasannaSaiS` and automated maintenance bots `dependabot[bot]` and `github-actions[bot]` are allowlisted.)
+
+* **How to sign:** When you open a pull request, our CLA bot posts a prompt. Review [CLA.md](CLA.md) and comment the exact phrase below on the pull request:
+  ```text
+  I have read the CLA Document and I hereby sign the CLA
+  ```
+  If you already signed and the check needs to be re-run, comment `recheck`.
+* **One time per version:** Signing is required **once per CLA version** (currently Version `1.0`). Subsequent pull requests under the same version are recognized automatically.
+* **Merge requirement:** Unsigned pull requests fail the required CLA status check and **cannot be merged**.
+* **Employer & university IP policies:** If you are employed or a student/researcher, check your employer's or university's intellectual property policy before contributing, and obtain any required employer approval before submitting code.
+
+See the [CLA FAQ](#cla-faq) below for common questions.
+
+### Our pledge
+
+"The core of CoMemor will remain available under an OSI-approved open-source license. Contributions to the core will not be moved into proprietary-only components without the contributor's consent."
+
+### CLA FAQ
+
+**Why does a CLA exist?**  
+A CLA gives the project maintainer clear copyright and patent permissions from every contributor so CoMemor can safely accept outside code, defend the project's license, and exercise commercial or dual-licensing rights alongside the open-source distribution guaranteed by our pledge.
+
+**Do I keep my copyright?**  
+Yes. Strictly per Section 2.1(a) of [CLA.md](CLA.md), you retain ownership of the copyright in your contribution and keep the same rights to use or license your contribution that you would have had without entering into the agreement. You grant Prasanna Sai S (and his successors and assigns) a perpetual, worldwide, non-exclusive, transferable, royalty-free, irrevocable copyright and patent license with the right to sublicense and relicense (including under commercial or proprietary terms), conditioned on CoMemor also continuing to license your contribution under the open-source license in use on the submission date (`GPL-3.0-only`).
+
+**What happens if I do not sign?**  
+Your pull request will fail the CLA status check and cannot be merged. If you submit feedback or discussion not intended as a contribution, mark it conspicuously in writing as `"Not a Contribution"` as described in Section 1 of [CLA.md](CLA.md).
