@@ -76,3 +76,6 @@ Logo maker project*.png
 # Cloudflare local variables
 .dev.vars
 .dev.vars.*
+
+# Generated third-party license audit artifact
+THIRD_PARTY_LICENSES.txt
