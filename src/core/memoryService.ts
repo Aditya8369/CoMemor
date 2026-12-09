@@ -481,14 +481,15 @@ export class MemoryService {
         new Date(),
         verificationSummary,
       );
+      const exactSignals = extractDiagnosticSignals(normalizedOutput);
       const explanation: RetrievalExplanation = {
         candidateSource: 'exact_fingerprint',
         diagnosticSignals: {
-          errorCodes: [],
-          exceptionNames: [],
-          filePaths: [],
-          packageVersions: [],
-          technicalTokens: [],
+          errorCodes: exactSignals.errorCodes,
+          exceptionNames: exactSignals.exceptionNames,
+          filePaths: exactSignals.filePaths,
+          packageVersions: exactSignals.packageVersions,
+          technicalTokens: exactSignals.technicalTokens,
         },
         tokenJaccardScore: 1.0,
         trigramScore: 1.0,
@@ -597,7 +598,17 @@ export class MemoryService {
         }
       }
 
-      fuzzyCandidates.sort((a, b) => b.score - a.score);
+      fuzzyCandidates.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        if (a.isQuarantined !== b.isQuarantined) {
+          return Number(a.isQuarantined) - Number(b.isQuarantined);
+        }
+        if (a.isStale !== b.isStale) return Number(a.isStale) - Number(b.isStale);
+        if (b.similarityScore !== a.similarityScore) {
+          return b.similarityScore - a.similarityScore;
+        }
+        return a.id.localeCompare(b.id);
+      });
 
       for (const candidate of fuzzyCandidates) {
         if (matches.length >= input.limit) break;

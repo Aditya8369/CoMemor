@@ -84,11 +84,18 @@ const COMMAND_PM_MAP: Record<string, PackageManager> = {
  */
 export function inferPackageManagerFromCommand(command: string): PackageManager | null {
   if (!command) return null;
-  const binary = path
-    .basename(command.trim().split(/\s+/)[0] ?? '')
-    .toLowerCase()
+
+  const match = /^(?:"([^"]+)"|'([^']+)'|(\S+))/.exec(command.trim());
+
+  const executable = match?.[1] ?? match?.[2] ?? match?.[3] ?? '';
+
+  const binary = executable
+    .split(/[\\/]/)
+    .pop()
+    ?.toLowerCase()
     .replace(/\.(exe|cmd|bat|sh)$/i, '');
-  return COMMAND_PM_MAP[binary] ?? null;
+
+  return COMMAND_PM_MAP[binary ?? ''] ?? null;
 }
 
 /**

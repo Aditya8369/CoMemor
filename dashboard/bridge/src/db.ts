@@ -27,6 +27,9 @@ export interface RecordSummary {
   isQuarantined: boolean;
   wilsonLowerBound: number | null;
   verificationStatus: string;
+  verificationAttempts?: number;
+  verificationSuccesses?: number;
+  verificationFailures?: number;
   fixExplanation: string;
 }
 
@@ -423,6 +426,9 @@ export class BridgeStorage {
           isQuarantined: row.is_quarantined === 1,
           wilsonLowerBound,
           verificationStatus,
+          verificationAttempts: summary?.attemptCount ?? 0,
+          verificationSuccesses: summary?.successCount ?? 0,
+          verificationFailures: summary?.failureCount ?? 0,
           fixExplanation: parsedData.fix?.explanation ?? '',
           fixCommands: parsedData.fix?.commands ?? [],
           poisoningFlag: parsedData.poisoningFlag ?? null,

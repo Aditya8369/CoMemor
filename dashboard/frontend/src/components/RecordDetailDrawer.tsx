@@ -11,7 +11,8 @@ import {
   NOT_CAPTURED,
   describeVerification,
   formatDateTime,
-  formatPercent,
+  formatGitBranch,
+  formatWilsonConfidence,
   shortHash,
 } from '../lib/format.js';
 
@@ -89,8 +90,9 @@ export function RecordDetailDrawer({ record, onClose }: Props): ReactNode {
   const lockfiles = Object.entries(env?.lockfileHashes ?? {});
   const prov = record.provenance ?? {};
   const commit = prov.commit ?? prov.gitCommit ?? null;
-  const branch = prov.branch ?? prov.gitBranch;
+  const branchInfo = formatGitBranch(prov);
   const author = prov.author ?? prov.gitAuthor;
+  const wilsonDisplay = formatWilsonConfidence(wilson, attempts, successes);
 
   return (
     <div className="overlay" onClick={onClose}>
@@ -242,8 +244,14 @@ export function RecordDetailDrawer({ record, onClose }: Props): ReactNode {
                   : 'No outcomes reported yet'}
               </Field>
               <Field label="Wilson lower bound (95%)">
-                {wilson !== null && wilson !== undefined ? (
-                  <span className="mono">{formatPercent(wilson)}</span>
+                {wilsonDisplay.hasData ? (
+                  <>
+                    <span className="mono">{wilsonDisplay.percent}</span>{' '}
+                    <span className="muted">
+                      ({wilsonDisplay.context}
+                      {wilsonDisplay.isSparse ? ' — small sample size' : ''})
+                    </span>
+                  </>
                 ) : (
                   'Not available until an outcome is reported'
                 )}
@@ -303,7 +311,11 @@ export function RecordDetailDrawer({ record, onClose }: Props): ReactNode {
                 ) : undefined}
               </Field>
               <Field label="Branch">
-                {branch ? <span className="mono">{branch}</span> : undefined}
+                {!branchInfo.isMissing ? (
+                  <span className="mono">{branchInfo.label}</span>
+                ) : (
+                  <span className="muted">Not captured (non-git or unavailable)</span>
+                )}
               </Field>
               <Field label="Working tree">
                 {prov.isDirty === undefined

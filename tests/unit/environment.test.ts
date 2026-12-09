@@ -64,6 +64,26 @@ describe('inferPackageManagerFromCommand', () => {
     // This is a pure command test; priority is enforced in buildEnvironmentSnapshot
     expect(inferPackageManagerFromCommand('pnpm test')).toBe('pnpm');
   });
+
+  it('handles quoted Windows executable paths containing spaces', () => {
+    expect(inferPackageManagerFromCommand('"C:\\Program Files\\nodejs\\npm.cmd" install')).toBe(
+      'npm',
+    );
+  });
+
+  it('handles Unix npm executable paths', () => {
+    expect(inferPackageManagerFromCommand('/usr/local/bin/npm test')).toBe('npm');
+  });
+
+  it('handles Unix pnpm executable paths', () => {
+    expect(inferPackageManagerFromCommand('/usr/local/bin/pnpm install')).toBe('pnpm');
+  });
+
+  it('handles quoted Windows pnpm paths containing spaces', () => {
+    expect(inferPackageManagerFromCommand('"C:\\Program Files\\nodejs\\pnpm.cmd" install')).toBe(
+      'pnpm',
+    );
+  });
 });
 
 // ─── inferPackageManagerFromPackageJson ──────────────────────────────────────
